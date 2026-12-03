@@ -265,7 +265,7 @@ function doGet() {
  * เรียกได้เฉพาะฟังก์ชันในรายการ API_IMPL (ฟังก์ชันตั้งค่า/เมนูในชีตเรียกจากภายนอกไม่ได้)
  */
 const API_IMPL = { apiLogin, apiLogout, apiBootstrap, apiChangePassword, apiListRequests, apiSaveRequest,
-  apiWithdraw, apiReview, apiDeleteRequest, apiDeleteRequests, apiLookupPosition, apiPositionInfo, apiImportPositions, apiListUsers, apiSaveUser, apiResetPassword, apiDeleteUser,
+  apiWithdraw, apiReview, apiDeleteRequest, apiDeleteRequests, apiLookupPosition, apiPositionInfo, apiImportPositions, apiClearPositions, apiListUsers, apiSaveUser, apiResetPassword, apiDeleteUser,
   apiSaveRound, apiApplyRoundWindows, apiDeleteRound, apiSaveOrgs, apiExportRound, apiExportJson, apiImportRequests, apiVersion };
 
 function doPost(e) {
@@ -782,6 +782,23 @@ function apiImportPositions(token, rows, first, last) {
       log_(u.username, 'นำเข้าฐานข้อมูลตำแหน่ง จ.18', '', total + ' ตำแหน่ง');
     }
     return { added: data.length, total: total };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/** ล้างฐานข้อมูลตำแหน่ง จ.18 ทั้งหมด (เฉพาะผู้ดูแลเขต) — ไม่กระทบคำขอที่ส่งแล้ว */
+function apiClearPositions(token) {
+  const u = auth_(token, 'admin');
+  const lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    const sh = ss_().getSheetByName(SH.POS);
+    const n = sh ? Math.max(sh.getLastRow() - 1, 0) : 0;
+    if (sh && sh.getMaxRows() > 1) sh.getRange(2, 1, sh.getMaxRows() - 1, POS_COLS).clearContent();
+    PropertiesService.getScriptProperties().deleteProperty('POS_UPDATED');
+    log_(u.username, 'ล้างฐานข้อมูลตำแหน่ง จ.18', '', n + ' ตำแหน่ง');
+    return { cleared: n };
   } finally {
     lock.releaseLock();
   }

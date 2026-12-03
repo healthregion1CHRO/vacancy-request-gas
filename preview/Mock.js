@@ -174,6 +174,7 @@
       return { status: other ? 'othertype' : 'ok', items: rows.map(r => Object.assign({ typeName: { 1: 'ข้าราชการ', 2: 'พนักงานราชการ', 3: 'พนักงานกระทรวงสาธารณสุข', 5: 'ลูกจ้างชั่วคราว' }[r.type] || '' }, r)) };
     },
     apiPositionInfo(tok) { who(tok); return { count: POSDB.length, updated: iso(day(0)) }; },
+    apiClearPositions(tok) { who(tok); const n = POSDB.length; POSDB.length = 0; return { cleared: n }; },
     apiImportPositions(tok, rows, first) { who(tok); if (first) POSDB.length = 0; rows.forEach(r => POSDB.push({ type: r[0], posno: r[1], prov: r[2], org: r[3], grp: r[4], work: r[5], pos: r[6], st: r[7] })); return { added: rows.length, total: POSDB.length }; },
     apiDeleteRequests(tok, ids) { who(tok); ids.forEach(id => { const i = REQS.findIndex(r => r.id === id); if (i >= 0) REQS.splice(i, 1); }); return ids; },
     apiDeleteRequest(tok, id) { who(tok); REQS.splice(REQS.findIndex(r => r.id === id), 1); return true; },

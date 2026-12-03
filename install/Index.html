@@ -638,7 +638,7 @@ function toggleTheme() { store.set('vr_theme', isDark() ? 'light' : 'dark', loca
 
 /* ───────────── login ───────────── */
 /** รหัสรุ่นของหน้าเว็บ (สคริปต์ build ใส่ให้) — บน GitHub Pages เทียบกับ apiVersion ของเว็บแอป เพื่อเตือนเมื่อ Deploy ยังเป็นรุ่นเก่า */
-const PAGE_BUILD = '4cabe108';
+const PAGE_BUILD = '0ff163bd';
 function checkServerBuild() {
   if (!window.REMOTE_URL || /^_/.test(PAGE_BUILD)) return;
   fetch(window.REMOTE_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn: 'apiVersion', args: [] }) })
@@ -1664,7 +1664,7 @@ function posHtml() {
   return '<div class="stack"><div class="card stack"><div class="big" style="font-size:18px">ฐานข้อมูลตำแหน่ง (จ.18)</div>' +
     '<p class="muted" style="margin:0">ใช้เติมส่วนราชการ กลุ่มงาน งาน และตำแหน่ง (เดิม) ให้อัตโนมัติเมื่อหน่วยงานพิมพ์เลขที่ตำแหน่ง — ค้นได้เฉพาะตำแหน่งในสังกัดของผู้ใช้ และไม่เก็บข้อมูลบุคคล</p>' +
     '<dl class="kv"><dt>จำนวนตำแหน่งในระบบ</dt><dd>' + (i ? Number(i.count).toLocaleString('th-TH') : '…') + '</dd><dt>อัปเดตล่าสุด</dt><dd>' + (i && i.updated ? fmtDT(i.updated) : '–') + '</dd></dl>' +
-    '<div class="row"><label class="btn primary" style="cursor:pointer">' + icon('upload') + ' เลือกไฟล์ Excel จ.18 เพื่อนำเข้า<input type="file" accept=".xlsx,.csv,text/csv" data-change="pos-file" hidden></label><span class="muted" id="posProg"></span></div>' +
+    '<div class="row"><label class="btn primary" style="cursor:pointer">' + icon('upload') + ' เลือกไฟล์ Excel จ.18 เพื่อนำเข้า<input type="file" accept=".xlsx,.csv,text/csv" data-change="pos-file" hidden></label><span class="muted" id="posProg"></span>' + (i && Number(i.count) > 0 ? '<button class="btn danger" data-act="pos-clear">' + icon('trash') + ' ล้างฐานข้อมูล จ.18</button>' : '') + '</div>' +
     '<p class="muted" style="margin:0;font-size:13px">เลือก <b>ไฟล์ข้อมูล จ.18 (.xlsx)</b> ได้โดยตรง — ระบบอ่านชีต "เขต 1" เฉพาะคอลัมน์ที่ใช้ (ไฟล์ใหญ่ใช้เวลาประมาณ 1–3 นาที ควรใช้ Chrome หรือ Edge รุ่นใหม่ และอย่าปิดหน้านี้) ข้อมูลบุคคลในไฟล์จะไม่ถูกส่งขึ้นเซิร์ฟเวอร์ · รองรับไฟล์สรุป .xlsx/.csv ที่มีหัวคอลัมน์ ' + SIMPLE_HEAD.join(', ') + ' · การนำเข้าจะแทนที่ข้อมูลเดิมทั้งหมด</p></div></div>';
 }
 async function loadPosInfo() {
@@ -2022,6 +2022,11 @@ const ACT = {
   'round-windows': async () => {
     if (!await confirmBox('ตั้ง <b>วันเปิดรับ = วันแรกของเดือน</b> และ <b>วันปิดรับ = วันสุดท้ายของเดือน</b> ตาม "บัญชีประจำเดือน" ให้ทุกรอบ (ยกเว้นรอบที่เป็น "ประชุมแล้ว")? วันเปิด/ปิดรับที่เคยกำหนดไว้จะถูกแทนที่ และรอบจะเปิด/ปิดอัตโนมัติตามวันที่', { title: 'ตั้งวันเปิด/ปิดรับตามเดือน', ok: 'ตั้งค่า' })) return;
     try { S.boot.rounds = sortRounds(await api('apiApplyRoundWindows')); refreshSettings(); renderRoundPick(); toast('ตั้งวันเปิด/ปิดรับตามเดือนแล้ว'); } catch (e) { fail(e); }
+  },
+  'pos-clear': async () => {
+    const n = S.posInfo ? Number(S.posInfo.count).toLocaleString('th-TH') : '';
+    if (!await confirmBox(`ล้างฐานข้อมูลตำแหน่ง จ.18 ทั้งหมด${n ? ' (' + n + ' ตำแหน่ง)' : ''}? (ย้อนกลับไม่ได้ — ต้องนำเข้าไฟล์ใหม่ถึงจะใช้ค้นเลขที่ตำแหน่งได้อีก · คำขอที่ส่งแล้วไม่ถูกกระทบ)`, { title: 'ล้างฐานข้อมูล จ.18', ok: 'ล้างทั้งหมด', danger: true })) return;
+    try { await api('apiClearPositions'); S.posInfo = await api('apiPositionInfo'); refreshSettings(); toast('ล้างฐานข้อมูลตำแหน่ง จ.18 แล้ว'); } catch (err) { fail(err); }
   },
   'user-del': async (el, e) => {
     e.stopPropagation();
