@@ -654,7 +654,7 @@ function applyPos(h) {
     el.classList.remove('err');
     const m = el.closest('.field') && el.closest('.field').querySelector('.msg'); if (m) m.hidden = true;
   });
-  frameLookupSoon();
+  clearTimeout(frameTimer); frameLookup(); // เลขตำแหน่งตรง → ดึงกรอบตามหน่วยงาน+ตำแหน่งนั้นทันที (ไม่รอหน่วงเวลา)
   if (box) box.innerHTML = '<span style="color:var(--ok)">' + icon('check') + ' พบในฐานข้อมูล จ.18: ' + posLine(h) + (h.st ? ' <span class="muted">(' + esc(h.st) + ')</span>' : '') + ' — เติมข้อมูลให้แล้ว แก้ไขได้</span>';
 }
 
