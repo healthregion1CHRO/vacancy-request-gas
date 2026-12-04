@@ -245,10 +245,11 @@
       return ROUNDS.map(x => Object.assign({}, x));
     },
     apiSaveOrgs(tok, list) { who(tok); ORGS.length = 0; list.forEach(o => ORGS.push(o)); return ORGS.slice(); },
-    apiExportRound(tok, rid, catKey) {
-      who(tok);
+    apiExportRound(tok, rid, catKey) { return H.apiPreviewExport(tok, rid, catKey, true); },
+    apiPreviewExport(tok, rid, catKey, all) {
+      const me = who(tok);
       const r = ROUNDS.find(x => x.id === rid), PO = x => { const i = PROVINCES.indexOf(x.prov); return i < 0 ? 99 : i; };
-      const live = REQS.filter(x => x.round === rid && x.status !== 'ถอนเรื่อง').sort((a, b) => PO(a) - PO(b) ||
+      const live = REQS.filter(x => x.round === rid && x.status !== 'ถอนเรื่อง' && (all || vis(me, x))).sort((a, b) => PO(a) - PO(b) ||
         String(a.org).localeCompare(String(b.org), 'th') || String(a.posno).localeCompare(String(b.posno), 'th', { numeric: true }));
       const md = r.meetDate ? new Date(r.meetDate).toLocaleDateString('th-TH', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
       const sub = [r.name, md ? 'วันที่ ' + md : ''].filter(String).join(' '), meet = { name: r.name, date: md };

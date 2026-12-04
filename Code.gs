@@ -268,7 +268,7 @@ function doGet() {
  */
 const API_IMPL = { apiLogin, apiLogout, apiBootstrap, apiChangePassword, apiListRequests, apiSaveRequest,
   apiWithdraw, apiReview, apiDeleteRequest, apiDeleteRequests, apiLookupPosition, apiPositionInfo, apiImportPositions, apiClearPositions, apiLookupFrame, apiFrameInfo, apiImportFrames, apiClearFrames, apiListUsers, apiSaveUser, apiResetPassword, apiDeleteUser,
-  apiSaveRound, apiApplyRoundWindows, apiDeleteRound, apiSaveOrgs, apiExportRound, apiExportJson, apiImportRequests, apiVersion };
+  apiSaveRound, apiApplyRoundWindows, apiDeleteRound, apiSaveOrgs, apiExportRound, apiPreviewExport, apiExportJson, apiImportRequests, apiVersion };
 
 function doPost(e) {
   let out;
@@ -1080,6 +1080,53 @@ function apiExportRound(token, roundId, catKey) {
   }
   log_(me.username, 'ส่งออกบัญชี', roundId, files.map(f => f.title).join(' · '));
   return Object.assign({}, files[0], { files: files, count: files.reduce((s, f) => s + f.count, 0) });
+}
+
+/**
+ * ตัวอย่าง/ดาวน์โหลดบัญชีแนบท้ายสำหรับผู้ใช้ทุกระดับ — ส่งข้อมูลชีตกลับไปให้หน้าเว็บแสดงบนจอและสร้าง .xlsx ในเบราว์เซอร์
+ * (ไม่สร้างไฟล์ใน Drive) · เห็นเฉพาะคำขอที่ตนมีสิทธิ์เห็น (admin = ทั้งหมด · จังหวัด = ในจังหวัด · หน่วยงาน = ของตนเอง)
+ */
+function apiPreviewExport(token, roundId, catKey) {
+  const u = auth_(token);
+  const round = table_(SH.ROUNDS).items.find(r => String(r.id) === String(roundId));
+  if (!round) throw new Error('ไม่พบรอบการประชุม');
+  const reqs = table_(SH.REQ).items.filter(r => String(r.round) === String(roundId) && r.status !== 'ถอนเรื่อง' && canSee_(u, r));
+  const provOrder = r => { const i = PROVINCES.indexOf(r.prov); return i < 0 ? 99 : i; };
+  reqs.sort((a, b) => provOrder(a) - provOrder(b) || String(a.org).localeCompare(String(b.org), 'th') ||
+    String(a.posno).localeCompare(String(b.posno), 'th', { numeric: true }));
+  const month = round.month || round.name;
+  const sub = [round.name, round.meetDate ? 'วันที่ ' + thaiDate_(round.meetDate) : ''].filter(String).join(' ');
+  const meet = { name: round.name || '', date: round.meetDate ? thaiDate_(round.meetDate) : '' };
+  const byCat = c => reqs.filter(r => catName_(r.cat) === c.name);
+  const file = (title, count, cat, sheets) => ({ title: title, url: '#', xlsx: '#', count: count, cat: cat || '', sheets: sheets });
+  let files;
+  if (!catKey) {
+    const t0 = 'บัญชีการขอใช้ตำแหน่งว่าง ประจำเดือน ' + month;
+    files = [file(t0, reqs.length, '', [summarySheetData_(t0, sub, reqs)].concat(CATS.map(c => catSheetData_(c, byCat(c), sub, meet))))];
+  } else {
+    const cats = catKey === '*' ? CATS.filter(c => byCat(c).length) : CATS.filter(c => c.key === catKey);
+    if (!cats.length) throw new Error(catKey === '*' ? 'รอบนี้ยังไม่มีคำขอ' : 'ไม่พบประเภทคำขอ');
+    files = cats.map(c => file('บัญชีแนบท้าย ' + c.name + ' ประจำเดือน ' + month, byCat(c).length, c.name, [catSheetData_(c, byCat(c), sub, meet)]));
+  }
+  return Object.assign({}, files[0], { files: files, count: files.reduce((s, f) => s + f.count, 0) });
+}
+
+/** ข้อมูลชีตหมวด (รูปแบบเดียวกับ catSheet_ แต่ส่งเป็นข้อมูลให้หน้าเว็บ) */
+function catSheetData_(c, rs, sub, meet) {
+  const cols = exportCols_(c, rs), hd = sheetHead_(c, sub, meet);
+  return { name: c.sheet.trim(), title: hd.title, sub: hd.sub, bold: hd.bold, line: FORM_HEAD_LINE, dline: FORM_DATA_LINE, font: FORM_FONT, sub3: c.sub3 || '',
+    cols: cols.map(x => ({ label: x.label, group: x.group || '', w: Math.round(x.wch * 7 + 5), wch: x.wch, center: !!x.center })),
+    rows: rs.map((r, k) => cols.map(col => { const v = col.key === '#' ? k + 1 : col.get(r); return v === null || v === undefined ? '' : v; })) };
+}
+
+/** ข้อมูลชีตสรุป (รูปแบบเดียวกับ summarySheet_) */
+function summarySheetData_(title, sub, reqs) {
+  const rows = CATS.map(c => { const rs = reqs.filter(r => catName_(r.cat) === c.name); return [c.name].concat(PROVINCES.map(p => rs.filter(r => r.prov === p).length), [rs.length]); });
+  const tot = ['รวม'];
+  for (let i = 1; i <= PROVINCES.length + 1; i++) tot.push(rows.reduce((s, r) => s + r[i], 0));
+  return { name: 'สรุป', title: title, sub: sub, sub3: '', total: true,
+    cols: [{ label: 'ประเภทคำขอ', w: 260 }].concat(PROVINCES.map(p => ({ label: p, w: 80, center: true })), [{ label: 'รวม', w: 70, center: true }]),
+    rows: rows.concat([tot]) };
 }
 
 /** ชีตสรุปจำนวนคำขอ หมวด × จังหวัด */
