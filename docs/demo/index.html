@@ -1125,7 +1125,7 @@ function toggleTheme() { store.set('vr_theme', isDark() ? 'light' : 'dark', loca
 
 /* ───────────── login ───────────── */
 /** รหัสรุ่นของหน้าเว็บ (สคริปต์ build ใส่ให้) — บน GitHub Pages เทียบกับ apiVersion ของเว็บแอป เพื่อเตือนเมื่อ Deploy ยังเป็นรุ่นเก่า */
-const PAGE_BUILD = 'b0e69ba6';
+const PAGE_BUILD = '567043b6';
 function checkServerBuild() {
   if (!window.REMOTE_URL || /^_/.test(PAGE_BUILD)) return;
   fetch(window.REMOTE_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn: 'apiVersion', args: [] }) })
@@ -2610,15 +2610,15 @@ const ACT = {
     if (!await confirmBox('ตั้ง <b>วันเปิดรับ = วันแรกของเดือน</b> และ <b>วันปิดรับ = วันสุดท้ายของเดือน</b> ตาม "บัญชีประจำเดือน" ให้ทุกรอบ (ยกเว้นรอบที่เป็น "ประชุมแล้ว")? วันเปิด/ปิดรับที่เคยกำหนดไว้จะถูกแทนที่ และรอบจะเปิด/ปิดอัตโนมัติตามวันที่', { title: 'ตั้งวันเปิด/ปิดรับตามเดือน', ok: 'ตั้งค่า' })) return;
     try { S.boot.rounds = sortRounds(await api('apiApplyRoundWindows')); refreshSettings(); renderRoundPick(); toast('ตั้งวันเปิด/ปิดรับตามเดือนแล้ว'); } catch (e) { fail(e); }
   },
-  'frame-clear': async () => {
+  'frame-clear': async el => {
     const n = S.frameInfo ? Number(S.frameInfo.count).toLocaleString('th-TH') : '';
     if (!await confirmBox('ล้างฐานข้อมูลกรอบอัตรากำลังทั้งหมด' + (n ? ' (' + n + ' รายการ)' : '') + '? (ย้อนกลับไม่ได้ — ต้องนำเข้าไฟล์ใหม่ · คำขอที่ส่งแล้วไม่ถูกกระทบ)', { title: 'ล้างฐานข้อมูลกรอบ', ok: 'ล้างทั้งหมด', danger: true })) return;
-    try { await api('apiClearFrames'); S.frameInfo = await api('apiFrameInfo'); refreshSettings(); toast('ล้างฐานข้อมูลกรอบแล้ว'); } catch (err) { fail(err); }
+    await withBtn(el, async () => { try { await api('apiClearFrames'); S.frameInfo = await api('apiFrameInfo'); refreshSettings(); toast('ล้างฐานข้อมูลกรอบแล้ว'); } catch (err) { fail(err); } });
   },
-  'pos-clear': async () => {
+  'pos-clear': async el => {
     const n = S.posInfo ? Number(S.posInfo.count).toLocaleString('th-TH') : '';
     if (!await confirmBox(`ล้างฐานข้อมูลตำแหน่ง จ.18 ทั้งหมด${n ? ' (' + n + ' ตำแหน่ง)' : ''}? (ย้อนกลับไม่ได้ — ต้องนำเข้าไฟล์ใหม่ถึงจะใช้ค้นเลขที่ตำแหน่งได้อีก · คำขอที่ส่งแล้วไม่ถูกกระทบ)`, { title: 'ล้างฐานข้อมูล จ.18', ok: 'ล้างทั้งหมด', danger: true })) return;
-    try { await api('apiClearPositions'); S.posInfo = await api('apiPositionInfo'); refreshSettings(); toast('ล้างฐานข้อมูลตำแหน่ง จ.18 แล้ว'); } catch (err) { fail(err); }
+    await withBtn(el, async () => { try { await api('apiClearPositions'); S.posInfo = await api('apiPositionInfo'); refreshSettings(); toast('ล้างฐานข้อมูลตำแหน่ง จ.18 แล้ว'); } catch (err) { fail(err); } });
   },
   'user-del': async (el, e) => {
     e.stopPropagation();

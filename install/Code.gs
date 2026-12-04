@@ -217,7 +217,7 @@ const SEED_USERNAMES = {
 // ==CONFIG-END==
 
 /** รหัสรุ่นของโค้ด (install/build.ps1 ใส่ให้ตอนสร้างไฟล์) — หน้าเว็บบน GitHub Pages ใช้ตรวจว่า Deploy ตรงรุ่นกับหน้าเว็บ */
-const BUILD_ID = 'b0e69ba6';
+const BUILD_ID = '567043b6';
 function apiVersion() { return BUILD_ID; }
 
 const SH = { REQ: 'คำขอ', USERS: 'ผู้ใช้', ROUNDS: 'รอบการประชุม', ORGS: 'หน่วยงาน', LOG: 'ประวัติ', POS: 'ตำแหน่ง จ.18', FRAME: 'กรอบอัตรากำลัง' };
@@ -789,6 +789,13 @@ function apiImportPositions(token, rows, first, last) {
   }
 }
 
+/** ล้างข้อมูลทุกแถวใต้หัวตาราง — ลบแถวทิ้งแทนการเคลียร์ทีละเซลล์ (เร็วกว่ามากเมื่อมีหลายหมื่นแถว) */
+function wipeData_(sh, cols) {
+  const max = sh.getMaxRows();
+  if (max > 2) sh.deleteRows(3, max - 2);
+  if (sh.getMaxRows() > 1) sh.getRange(2, 1, 1, cols).clearContent();
+}
+
 /** ล้างฐานข้อมูลตำแหน่ง จ.18 ทั้งหมด (เฉพาะผู้ดูแลเขต) — ไม่กระทบคำขอที่ส่งแล้ว */
 function apiClearPositions(token) {
   const u = auth_(token, 'admin');
@@ -797,7 +804,7 @@ function apiClearPositions(token) {
   try {
     const sh = ss_().getSheetByName(SH.POS);
     const n = sh ? Math.max(sh.getLastRow() - 1, 0) : 0;
-    if (sh && sh.getMaxRows() > 1) sh.getRange(2, 1, sh.getMaxRows() - 1, POS_COLS).clearContent();
+    if (sh) wipeData_(sh, POS_COLS);
     PropertiesService.getScriptProperties().deleteProperty('POS_UPDATED');
     log_(u.username, 'ล้างฐานข้อมูลตำแหน่ง จ.18', '', n + ' ตำแหน่ง');
     return { cleared: n };
@@ -881,7 +888,7 @@ function apiClearFrames(token) {
   try {
     const sh = ss_().getSheetByName(SH.FRAME);
     const n = sh ? Math.max(sh.getLastRow() - 1, 0) : 0;
-    if (sh && sh.getMaxRows() > 1) sh.getRange(2, 1, sh.getMaxRows() - 1, FRAME_COLS).clearContent();
+    if (sh) wipeData_(sh, FRAME_COLS);
     PropertiesService.getScriptProperties().deleteProperty('FRAME_UPDATED');
     log_(u.username, 'ล้างฐานข้อมูลกรอบอัตรากำลัง', '', n + ' รายการ');
     return { cleared: n };
