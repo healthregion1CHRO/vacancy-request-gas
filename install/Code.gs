@@ -128,10 +128,10 @@ const CATS = [
   { key: 'civil', name: 'ขอใช้ตำแหน่ง ขรก.', staff: 'ข้าราชการ', icon: 'badge',
     desc: 'ขอใช้ตำแหน่งว่างข้าราชการ เพื่อบรรจุ/ย้าย/โอน/เลื่อน', sheet: 'ขอใช้ ขรก.',
     title: 'ผลการพิจารณา การขอใช้ตำแหน่งข้าราชการ', grp: 'ข้อมูลตำแหน่ง',
-    xw: [6.4, 12.4, 34.9, 12, 19.6, 11.8, 11.6, 18.4, 8.8, 10, 10.9, 15.4],
-    fields: ['posno', 'pos', 'level', 'exec', 'cond', 'frame', 'actual'], required: ['posno', 'pos', 'cond'],
+    xw: [6.4, 12.4, 34.9, 12, 19.6, 11.8, 11.6, 18.4, 20, 8.8, 10, 10.9, 15.4],
+    fields: ['posno', 'pos', 'level', 'exec', 'cond', 'person', 'frame', 'actual'], required: ['posno', 'pos', 'cond'],
     labels: { pos: 'ชื่อตำแหน่ง', cond: 'เงื่อนไขในการขอใช้' },
-    fsecs: [{ title: 'เงื่อนไขในการขอใช้', fields: ['cond'] }], noMore: true },
+    fsecs: [{ title: 'เงื่อนไขในการขอใช้ / ผู้ที่จะมาดำรงตำแหน่ง', fields: ['cond', 'person'] }], noMore: true },
   { key: 'gov', name: 'ขอใช้ตำแหน่ง พนักงานราชการ', staff: 'พนักงานราชการ', icon: 'briefcase',
     desc: 'ขอใช้ตำแหน่งพนักงานราชการ', sheet: ' พรก',
     title: 'ผลการพิจารณา การขอใช้ตำแหน่งพนักงานราชการ', grp: 'ข้อมูลตำแหน่ง',
@@ -217,7 +217,7 @@ const SEED_USERNAMES = {
 // ==CONFIG-END==
 
 /** รหัสรุ่นของโค้ด (install/build.ps1 ใส่ให้ตอนสร้างไฟล์) — หน้าเว็บบน GitHub Pages ใช้ตรวจว่า Deploy ตรงรุ่นกับหน้าเว็บ */
-const BUILD_ID = '567043b6';
+const BUILD_ID = 'c3dbe825';
 function apiVersion() { return BUILD_ID; }
 
 const SH = { REQ: 'คำขอ', USERS: 'ผู้ใช้', ROUNDS: 'รอบการประชุม', ORGS: 'หน่วยงาน', LOG: 'ประวัติ', POS: 'ตำแหน่ง จ.18', FRAME: 'กรอบอัตรากำลัง' };
