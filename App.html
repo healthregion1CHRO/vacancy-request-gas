@@ -562,7 +562,7 @@ function fieldHtml(cat, k, val, required, cls) {
   } else {
     ctl = `<input class="input ${F.mono ? 'mono' : ''}" id="${id}" name="${k}" type="${F.type === 'url' ? 'url' : 'text'}" value="${esc(v)}" placeholder="${esc(F.ph || '')}" ${k === 'posno' ? 'inputmode="numeric" autocomplete="off"' : ''}>`;
   }
-  const hint = k === 'posno' ? `<span class="hint" id="posnoHint">${posnoHint(v)}</span><span class="hint" id="posLookup"></span>` : '';
+  const hint = k === 'frame' ? '<span class="hint" id="frameHint"></span>' : k === 'posno' ? `<span class="hint" id="posnoHint">${posnoHint(v)}</span><span class="hint" id="posLookup"></span>` : '';
   return `<div class="field ${cls || ''}" data-f="${k}"><label for="${id}">${esc(lbl)}${required ? '<span class="req">*</span>' : ''}</label>${ctl}${hint}<span class="msg" hidden></span></div>`;
 }
 
@@ -654,7 +654,40 @@ function applyPos(h) {
     el.classList.remove('err');
     const m = el.closest('.field') && el.closest('.field').querySelector('.msg'); if (m) m.hidden = true;
   });
+  frameLookupSoon();
   if (box) box.innerHTML = '<span style="color:var(--ok)">' + icon('check') + ' พบในฐานข้อมูล จ.18: ' + posLine(h) + (h.st ? ' <span class="muted">(' + esc(h.st) + ')</span>' : '') + ' — เติมข้อมูลให้แล้ว แก้ไขได้</span>';
+}
+
+/* ───────────── ค้นกรอบอัตรากำลังจากฐานข้อมูล (หน่วยงาน + สายงาน/ตำแหน่ง) ───────────── */
+let frameTimer = null, frameSeq = 0;
+function frameLookupSoon() { clearTimeout(frameTimer); frameTimer = setTimeout(frameLookup, 450); }
+/** คำขอที่มี "หน่วยงาน/สายงาน (ใหม่)" ใช้ชื่อใหม่ค้น · ถ้ายังไม่กรอกชื่อใหม่ ใช้ชื่อเดิม */
+function frameKeys(f) {
+  const d = f.data, v = k => String(d[k] == null ? '' : d[k]).trim(), cat = catOf(f.catKey);
+  const hasNew = cat.fields.indexOf('newunit') >= 0 || cat.fields.indexOf('newpos') >= 0;
+  const orgs = (hasNew && v('newunit') ? [v('newunit')] : [v('unit'), v('org')]).filter(Boolean);
+  const pos = hasNew && v('newpos') ? v('newpos') : v('pos');
+  return { orgs: orgs, pos: pos, isNew: hasNew && !!(v('newunit') || v('newpos')) };
+}
+async function frameLookup() {
+  const f = S.form, hint = $('#frameHint'), el = $('#f_frame');
+  if (!f || !hint || !el) return;
+  const k = frameKeys(f), seq = ++frameSeq;
+  if (!k.orgs.length || !k.pos) { hint.innerHTML = ''; return; }
+  let r;
+  try { r = await api('apiLookupFrame', k.orgs, k.pos); } catch (e) { return; }
+  if (seq !== frameSeq || !S.form || !$('#f_frame')) return;
+  const cur = $('#f_frame'), h = $('#frameHint');
+  if (r.status === 'ok') {
+    const val = String(r.frame);
+    if (!cur.value || cur.value === f.frameAuto) { cur.value = val; f.data.frame = val; f.frameAuto = val; cur.classList.remove('err'); formInput(cur); }
+    const same = cur.value === val;
+    h.innerHTML = same ? '<span style="color:var(--ok)">' + icon('check') + ' กรอบจากฐานข้อมูล: ' + esc(r.org) + ' · ' + esc(r.pos) + (k.isNew ? ' (ตามหน่วยงาน/สายงานใหม่)' : '') + ' — แก้ไขได้</span>'
+      : '<span style="color:var(--warn)">' + icon('alert') + ' ฐานข้อมูลกรอบ: ' + esc(r.org) + ' · ' + esc(r.pos) + ' = ' + esc(val) + ' (ค่าที่กรอกต่างจากฐานข้อมูล)</span>';
+  } else {
+    if (f.frameAuto && cur.value === f.frameAuto) { cur.value = ''; f.data.frame = ''; f.frameAuto = ''; formInput(cur); }
+    h.innerHTML = r.status === 'none' ? '<span class="muted">ไม่พบกรอบของ' + (k.isNew ? 'หน่วยงาน/สายงานใหม่' : 'หน่วยงาน/สายงานนี้') + 'ในฐานข้อมูล — กรอกเอง</span>' : '';
+  }
 }
 
 function formInput(el) {
@@ -668,6 +701,7 @@ function formInput(el) {
   }
   if (el.name === 'posno') { const h = $('#posnoHint'); if (h) h.innerHTML = posnoHint(el.value); posLookupSoon(); }
   if (el.name === 'org' && String(S.form.data.posno || '').trim()) posLookupSoon();
+  if (['org', 'unit', 'newunit', 'pos', 'newpos'].indexOf(el.name) >= 0 && $('#f_frame')) frameLookupSoon();
 }
 
 async function saveReq(btn, addMore) {
@@ -1202,6 +1236,25 @@ function xlsxRowCells(row, sst) {
 /** ชื่อคอลัมน์ในไฟล์ จ.18 (ชีต "เขต 1") และในไฟล์สรุปแบบ 8 คอลัมน์ */
 const J18_HEAD = { type: 'ประเภทบุคลากร', fold: 'สถานะ การยุบเลข', no: 'เลขที่ตำแหน่ง', prov: 'ตามจ.18 - จังหวัด', pre: 'ตามจ.18 - คำนำหน้าหน่วยงาน',
   unit: 'ตามจ.18 - ชื่อหน่วยงาน', grp: 'ตามจ.18 - กลุ่ม/กลุ่มงาน', work: 'ตามจ.18 - กลุ่มงาน/งาน', pos: 'ตาม จ.18 - ตำแหน่งสายงาน', st: 'สถานะตำแหน่ง' };
+const FRAME_HEAD = ['หน่วยงาน', 'สายงาน/ตำแหน่ง', 'กรอบ'];
+/** หัวคอลัมน์ที่รับได้ของไฟล์กรอบ: ไฟล์สรุป 3 คอลัมน์ หรือไฟล์ "การบริหารกรอบอัตรากำลัง" ของเขต (ชื่อหน่วยงาน / กลุ่มงานสาย / กรอบ ปี xx) */
+const FRAME_ALIAS = { org: ['หน่วยงาน', 'ชื่อหน่วยงาน'], pos: ['สายงาน/ตำแหน่ง', 'กลุ่มงานสาย'], type: ['ประเภทหน่วยงาน'] };
+/** หาตำแหน่งคอลัมน์ของไฟล์กรอบจากหัวตาราง (byName: ชื่อหัวคอลัมน์ → คอลัมน์) · ไม่ครบ → null */
+function frameCols(byName) {
+  const pick = names => { for (const n of names) if (byName[n] !== undefined) return byName[n]; };
+  const org = pick(FRAME_ALIAS.org), pos = pick(FRAME_ALIAS.pos);
+  let fr = byName['กรอบ'];
+  if (fr === undefined) {
+    const ks = Object.keys(byName).filter(n => /^กรอบ\s*ปี/.test(n)).sort(); // เช่น "กรอบ ปี 69" — ถ้ามีหลายปี ใช้ปีล่าสุด
+    if (ks.length) fr = byName[ks[ks.length - 1]];
+  }
+  return org !== undefined && pos !== undefined && fr !== undefined ? { org, pos, fr, type: pick(FRAME_ALIAS.type) } : null;
+}
+/** รพ.xxx ในไฟล์กรอบ → รพช./รพท./รพศ./รพร.xxx ตามคอลัมน์ประเภทหน่วยงาน ให้ตรงกับชื่อใน จ.18 */
+function frameOrg(name, type) {
+  name = cellNorm(name); type = cellNorm(type);
+  return /^รพ\.(?!สต)/.test(name) && /^รพ[ชทศร]\.$/.test(type) ? type + name.slice(3) : name;
+}
 const SIMPLE_HEAD = ['ประเภท', 'เลขที่ตำแหน่ง', 'จังหวัด', 'หน่วยงาน', 'กลุ่มงาน', 'งาน', 'ตำแหน่ง', 'สถานะ'];
 
 /** จ.18: ระดับล่างขึ้นต้นด้วย "งาน" → กลุ่มงาน = ระดับบน, งาน = ระดับล่าง · ไม่เช่นนั้นระดับล่างคือกลุ่มงาน (ไม่มีงาน) · ไม่เอา ภารกิจ/กลุ่ม ที่อยู่เหนือกลุ่มงาน */
@@ -1211,7 +1264,7 @@ function j18Record(g) {
   const upper = g('grp'), lower = g('work'), isWork = /^งาน/.test(lower);
   return [g('type').charAt(0), no, g('prov'), g('pre') + g('unit'), isWork ? upper : (lower || upper), isWork ? lower : '', g('pos'), g('st').replace(/^\d+\./, '')];
 }
-async function xlsxReadSheet(file, e, sst, onProgress) {
+async function xlsxReadSheet(file, e, sst, onProgress, frame) {
   let buf = '', hdr = null, mode = '', seen = 0, bytes = 0;
   const rows = [];
   await zipEachChunk(file, e, (txt, nb) => {
@@ -1229,20 +1282,24 @@ async function xlsxReadSheet(file, e, sst, onProgress) {
         if (++seen > 40) return true; // ไม่พบหัวตารางใน 40 แถวแรก → ไม่ใช่ชีตนี้
         const byName = {};
         Object.keys(c).forEach(col => { byName[cellNorm(c[col])] = col; });
-        if (byName[J18_HEAD.fold] !== undefined && Object.keys(J18_HEAD).every(k => byName[J18_HEAD[k]] !== undefined)) {
+        if (frame) {
+          const fc = frameCols(byName);
+          if (fc) { hdr = fc; mode = 'frame'; }
+        } else if (byName[J18_HEAD.fold] !== undefined && Object.keys(J18_HEAD).every(k => byName[J18_HEAD[k]] !== undefined)) {
           hdr = {}; Object.keys(J18_HEAD).forEach(k => { hdr[k] = byName[J18_HEAD[k]]; }); mode = 'j18';
         } else if (SIMPLE_HEAD.every(h => byName[h] !== undefined)) {
           hdr = SIMPLE_HEAD.map(h => byName[h]); mode = 'simple';
         }
         continue;
       }
-      if (mode === 'j18') { const r = j18Record(k2 => cellNorm(c[hdr[k2]])); if (r) rows.push(r); }
+      if (mode === 'frame') { const r = [frameOrg(c[hdr.org], hdr.type ? c[hdr.type] : ''), cellNorm(c[hdr.pos]), cellNorm(c[hdr.fr])]; if (r[0] && r[1] && r[2] !== '' && !isNaN(r[2].replace(/,/g, ''))) rows.push(r); }
+      else if (mode === 'j18') { const r = j18Record(k2 => cellNorm(c[hdr[k2]])); if (r) rows.push(r); }
       else { const r = hdr.map(col => cellNorm(c[col])); if (/^\d+$/.test(r[1])) { r[0] = r[0].charAt(0); rows.push(r); } }
     }
   });
   return hdr ? rows : null;
 }
-async function parseXlsxPositions(file, onProgress) {
+async function parseXlsxPositions(file, onProgress, frame) {
   if (typeof DecompressionStream === 'undefined') throw new Error('เบราว์เซอร์นี้ไม่รองรับการอ่านไฟล์ Excel โดยตรง — ใช้ Chrome หรือ Edge รุ่นใหม่ หรือนำเข้าเป็นไฟล์ CSV');
   const ent = await zipEntries(file);
   const text = async name => { let t = ''; if (ent[name]) await zipEachChunk(file, ent[name], x => { t += x; }); return t; };
@@ -1259,14 +1316,15 @@ async function parseXlsxPositions(file, onProgress) {
   });
   if (!sheets.length) throw new Error('ไม่พบชีตในไฟล์ Excel');
   const key = n => n.replace(/\s+/g, '');
-  const order = sheets.filter(x => key(x.name) === 'เขต1').concat(sheets.filter(x => key(x.name) !== 'เขต1' && x.name.indexOf('เขต') >= 0), sheets.filter(x => x.name.indexOf('เขต') < 0));
+  const order = frame ? sheets : sheets.filter(x => key(x.name) === 'เขต1').concat(sheets.filter(x => key(x.name) !== 'เขต1' && x.name.indexOf('เขต') >= 0), sheets.filter(x => x.name.indexOf('เขต') < 0));
   const sstEntry = ent['xl/sharedStrings.xml'], sst = sstEntry ? await xlsxSharedStrings(file, sstEntry) : [];
   for (const sh of order) {
     const e = ent[sh.path];
     if (!e) continue;
-    const rows = await xlsxReadSheet(file, e, sst, onProgress);
+    const rows = await xlsxReadSheet(file, e, sst, onProgress, frame);
     if (rows) { if (onProgress) onProgress(1); return { rows: rows, sheet: sh.name }; }
   }
+  if (frame) throw new Error('ไม่พบข้อมูลกรอบในไฟล์ — ต้องมีหัวคอลัมน์ ' + FRAME_HEAD.join(', ') + ' (หรือ ชื่อหน่วยงาน, กลุ่มงานสาย, กรอบ ปี xx)');
   throw new Error('ไม่พบข้อมูลตำแหน่งในไฟล์ — ต้องเป็นไฟล์ข้อมูล จ.18 (ชีต "เขต 1") หรือไฟล์ที่มีหัวคอลัมน์ ' + SIMPLE_HEAD.join(', '));
 }
 
@@ -1277,9 +1335,18 @@ function posHtml() {
     '<p class="muted" style="margin:0">ใช้เติมส่วนราชการ กลุ่มงาน งาน และตำแหน่ง (เดิม) ให้อัตโนมัติเมื่อหน่วยงานพิมพ์เลขที่ตำแหน่ง — ค้นได้เฉพาะตำแหน่งในสังกัดของผู้ใช้ และไม่เก็บข้อมูลบุคคล</p>' +
     '<dl class="kv"><dt>จำนวนตำแหน่งในระบบ</dt><dd>' + (i ? Number(i.count).toLocaleString('th-TH') : '…') + '</dd><dt>อัปเดตล่าสุด</dt><dd>' + (i && i.updated ? fmtDT(i.updated) : '–') + '</dd></dl>' +
     '<div class="row"><label class="btn primary" style="cursor:pointer">' + icon('upload') + ' เลือกไฟล์ Excel จ.18 เพื่อนำเข้า<input type="file" accept=".xlsx,.csv,text/csv" data-change="pos-file" hidden></label><span class="muted" id="posProg"></span>' + (i && Number(i.count) > 0 ? '<button class="btn danger" data-act="pos-clear">' + icon('trash') + ' ล้างฐานข้อมูล จ.18</button>' : '') + '</div>' +
-    '<p class="muted" style="margin:0;font-size:13px">เลือก <b>ไฟล์ข้อมูล จ.18 (.xlsx)</b> ได้โดยตรง — ระบบอ่านชีต "เขต 1" เฉพาะคอลัมน์ที่ใช้ (ไฟล์ใหญ่ใช้เวลาประมาณ 1–3 นาที ควรใช้ Chrome หรือ Edge รุ่นใหม่ และอย่าปิดหน้านี้) ข้อมูลบุคคลในไฟล์จะไม่ถูกส่งขึ้นเซิร์ฟเวอร์ · รองรับไฟล์สรุป .xlsx/.csv ที่มีหัวคอลัมน์ ' + SIMPLE_HEAD.join(', ') + ' · การนำเข้าจะแทนที่ข้อมูลเดิมทั้งหมด</p></div></div>';
+    '<p class="muted" style="margin:0;font-size:13px">เลือก <b>ไฟล์ข้อมูล จ.18 (.xlsx)</b> ได้โดยตรง — ระบบอ่านชีต "เขต 1" เฉพาะคอลัมน์ที่ใช้ (ไฟล์ใหญ่ใช้เวลาประมาณ 1–3 นาที ควรใช้ Chrome หรือ Edge รุ่นใหม่ และอย่าปิดหน้านี้) ข้อมูลบุคคลในไฟล์จะไม่ถูกส่งขึ้นเซิร์ฟเวอร์ · รองรับไฟล์สรุป .xlsx/.csv ที่มีหัวคอลัมน์ ' + SIMPLE_HEAD.join(', ') + ' · การนำเข้าจะแทนที่ข้อมูลเดิมทั้งหมด</p></div>' + frameHtml() + '</div>';
+}
+function frameHtml() {
+  const i = S.frameInfo;
+  return '<div class="card stack"><div class="big" style="font-size:18px">ฐานข้อมูลกรอบอัตรากำลัง</div>' +
+    '<p class="muted" style="margin:0">ใช้เติมช่อง "กรอบ" ในฟอร์มคำขออัตโนมัติ เมื่อหน่วยงานเลือกหน่วยงาน และกรอกสายงาน/ตำแหน่ง (คำขอที่มี หน่วยงาน/สายงาน (ใหม่) ระบบค้นด้วยชื่อใหม่) — ผู้ใช้แก้ไขเองได้</p>' +
+    '<dl class="kv"><dt>จำนวนรายการกรอบ</dt><dd>' + (i ? Number(i.count).toLocaleString('th-TH') : '…') + '</dd><dt>อัปเดตล่าสุด</dt><dd>' + (i && i.updated ? fmtDT(i.updated) : '–') + '</dd></dl>' +
+    '<div class="row"><label class="btn primary" style="cursor:pointer">' + icon('upload') + ' เลือกไฟล์กรอบ (.xlsx / .csv)<input type="file" accept=".xlsx,.csv,text/csv" data-change="frame-file" hidden></label><span class="muted" id="frameProg"></span>' + (i && Number(i.count) > 0 ? '<button class="btn danger" data-act="frame-clear">' + icon('trash') + ' ล้างฐานข้อมูลกรอบ</button>' : '') + '</div>' +
+    '<p class="muted" style="margin:0;font-size:13px">ไฟล์ต้องมีหัวคอลัมน์ <b>' + FRAME_HEAD.join(', ') + '</b> (1 แถวต่อ 1 หน่วยงาน × สายงาน/ตำแหน่ง) หรือใช้ไฟล์ "การบริหารกรอบอัตรากำลัง" ของเขตได้โดยตรง (ระบบอ่านคอลัมน์ ชื่อหน่วยงาน, กลุ่มงานสาย, กรอบ ปี xx) · ชื่อหน่วยงานและสายงานควรตรงกับที่ใช้ในฟอร์ม · ถ้ามีหลายแถวของหน่วยงานและสายงานเดียวกัน ระบบจะรวมกรอบ · การนำเข้าจะแทนที่ข้อมูลเดิมทั้งหมด</p></div>';
 }
 async function loadPosInfo() {
+  try { api('apiFrameInfo').then(x => { S.frameInfo = x; if (S.view === 'settings' && S.settingsTab === 'positions') refreshSettings(); }).catch(() => {}); } catch (e) { /* ข้าม */ }
   try { S.posInfo = await api('apiPositionInfo'); if (S.view === 'settings' && S.settingsTab === 'positions') refreshSettings(); } catch (e) { fail(e); }
 }
 function parseCSV(t) {
@@ -1325,6 +1392,39 @@ async function importPositions(file) {
     }
     toast('นำเข้าฐานข้อมูลตำแหน่ง ' + data.length.toLocaleString('th-TH') + ' รายการแล้ว');
     await loadPosInfo();
+  } catch (e) { fail(e); } finally { if (prog()) prog().textContent = ''; }
+}
+
+async function importFrames(file) {
+  if (!file) return;
+  const prog = () => $('#frameProg');
+  try {
+    let data;
+    if (/\.xlsx$/i.test(file.name)) {
+      let last = -1;
+      const show = n => { if (n !== last && prog()) { last = n; prog().textContent = 'กำลังอ่านไฟล์ Excel … ' + n + '%'; } };
+      show(0);
+      data = (await parseXlsxPositions(file, p => show(Math.floor(p * 100)), true)).rows;
+    } else if (/\.xls$/i.test(file.name)) {
+      throw new Error('ไฟล์ .xls (รุ่นเก่า) ไม่รองรับ — เปิดแล้วบันทึกเป็น .xlsx ก่อน');
+    } else {
+      const rows = parseCSV(await file.text());
+      const hd = (rows.shift() || []).map(cellNorm), byName = {};
+      hd.forEach((n, i) => { if (byName[n] === undefined) byName[n] = i; });
+      const fc = frameCols(byName);
+      if (!fc) throw new Error('ไฟล์ CSV ไม่ใช่ไฟล์กรอบ — หัวคอลัมน์ต้องเป็น ' + FRAME_HEAD.join(', '));
+      data = rows.map(r => [frameOrg(r[fc.org], fc.type !== undefined ? r[fc.type] : ''), cellNorm(r[fc.pos]), cellNorm(r[fc.fr])]).filter(r => r[0] && r[1] && r[2] !== '' && !isNaN(r[2].replace(/,/g, '')));
+    }
+    if (!data.length) throw new Error('ไม่พบข้อมูลกรอบในไฟล์');
+    if (prog()) prog().textContent = '';
+    if (!await confirmBox('นำเข้า <b>' + data.length.toLocaleString('th-TH') + '</b> รายการกรอบ? ข้อมูลฐานข้อมูลกรอบเดิมจะถูกแทนที่ทั้งหมด', { title: 'นำเข้าฐานข้อมูลกรอบอัตรากำลัง', ok: 'นำเข้า' })) return;
+    const N = 2500;
+    for (let i = 0; i < data.length; i += N) {
+      if (prog()) prog().textContent = 'กำลังนำเข้า ' + Math.min(i + N, data.length).toLocaleString('th-TH') + ' / ' + data.length.toLocaleString('th-TH') + ' …';
+      await api('apiImportFrames', data.slice(i, i + N), i === 0, i + N >= data.length);
+    }
+    toast('นำเข้าฐานข้อมูลกรอบ ' + data.length.toLocaleString('th-TH') + ' รายการแล้ว');
+    S.frameInfo = await api('apiFrameInfo'); refreshSettings();
   } catch (e) { fail(e); } finally { if (prog()) prog().textContent = ''; }
 }
 
@@ -1635,6 +1735,11 @@ const ACT = {
     if (!await confirmBox('ตั้ง <b>วันเปิดรับ = วันแรกของเดือน</b> และ <b>วันปิดรับ = วันสุดท้ายของเดือน</b> ตาม "บัญชีประจำเดือน" ให้ทุกรอบ (ยกเว้นรอบที่เป็น "ประชุมแล้ว")? วันเปิด/ปิดรับที่เคยกำหนดไว้จะถูกแทนที่ และรอบจะเปิด/ปิดอัตโนมัติตามวันที่', { title: 'ตั้งวันเปิด/ปิดรับตามเดือน', ok: 'ตั้งค่า' })) return;
     try { S.boot.rounds = sortRounds(await api('apiApplyRoundWindows')); refreshSettings(); renderRoundPick(); toast('ตั้งวันเปิด/ปิดรับตามเดือนแล้ว'); } catch (e) { fail(e); }
   },
+  'frame-clear': async () => {
+    const n = S.frameInfo ? Number(S.frameInfo.count).toLocaleString('th-TH') : '';
+    if (!await confirmBox('ล้างฐานข้อมูลกรอบอัตรากำลังทั้งหมด' + (n ? ' (' + n + ' รายการ)' : '') + '? (ย้อนกลับไม่ได้ — ต้องนำเข้าไฟล์ใหม่ · คำขอที่ส่งแล้วไม่ถูกกระทบ)', { title: 'ล้างฐานข้อมูลกรอบ', ok: 'ล้างทั้งหมด', danger: true })) return;
+    try { await api('apiClearFrames'); S.frameInfo = await api('apiFrameInfo'); refreshSettings(); toast('ล้างฐานข้อมูลกรอบแล้ว'); } catch (err) { fail(err); }
+  },
   'pos-clear': async () => {
     const n = S.posInfo ? Number(S.posInfo.count).toLocaleString('th-TH') : '';
     if (!await confirmBox(`ล้างฐานข้อมูลตำแหน่ง จ.18 ทั้งหมด${n ? ' (' + n + ' ตำแหน่ง)' : ''}? (ย้อนกลับไม่ได้ — ต้องนำเข้าไฟล์ใหม่ถึงจะใช้ค้นเลขที่ตำแหน่งได้อีก · คำขอที่ส่งแล้วไม่ถูกกระทบ)`, { title: 'ล้างฐานข้อมูล จ.18', ok: 'ล้างทั้งหมด', danger: true })) return;
@@ -1660,6 +1765,7 @@ const ACT = {
 };
 
 const CHG = {
+  'frame-file': el => { const f = el.files && el.files[0]; el.value = ''; importFrames(f); },
   'pos-file': el => { const f = el.files && el.files[0]; el.value = ''; importPositions(f); },
   round: el => { S.round = el.value; S.sel.clear(); renderNav(); renderView(); },
   'f-cat': el => { S.filters.cat = el.value; S.sel.clear(); refreshList(); },

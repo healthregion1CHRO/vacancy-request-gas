@@ -217,10 +217,10 @@ const SEED_USERNAMES = {
 // ==CONFIG-END==
 
 /** รหัสรุ่นของโค้ด (install/build.ps1 ใส่ให้ตอนสร้างไฟล์) — หน้าเว็บบน GitHub Pages ใช้ตรวจว่า Deploy ตรงรุ่นกับหน้าเว็บ */
-const BUILD_ID = '0ff163bd';
+const BUILD_ID = 'b0e69ba6';
 function apiVersion() { return BUILD_ID; }
 
-const SH = { REQ: 'คำขอ', USERS: 'ผู้ใช้', ROUNDS: 'รอบการประชุม', ORGS: 'หน่วยงาน', LOG: 'ประวัติ', POS: 'ตำแหน่ง จ.18' };
+const SH = { REQ: 'คำขอ', USERS: 'ผู้ใช้', ROUNDS: 'รอบการประชุม', ORGS: 'หน่วยงาน', LOG: 'ประวัติ', POS: 'ตำแหน่ง จ.18', FRAME: 'กรอบอัตรากำลัง' };
 
 const SCHEMA = {
   'คำขอ': [['id', 'รหัสคำขอ'], ['round', 'รอบ'], ['cat', 'ประเภทคำขอ'], ['staff', 'ประเภทบุคลากร'], ['prov', 'จังหวัด'],
@@ -240,6 +240,8 @@ const SCHEMA = {
   // ฐานข้อมูลตำแหน่ง (สกัดจากไฟล์ข้อมูล จ.18 เฉพาะคอลัมน์ที่ใช้เติมฟอร์ม — ไม่เก็บข้อมูลบุคคล) · type: 1 ขรก. 2 พนง.ราชการ 3 พกส. 4 ลูกจ้างประจำ 5 ลูกจ้างชั่วคราว
   'ตำแหน่ง จ.18': [['type', 'ประเภท'], ['posno', 'เลขที่ตำแหน่ง'], ['prov', 'จังหวัด'], ['org', 'หน่วยงาน'], ['grp', 'กลุ่มงาน'],
     ['work', 'งาน'], ['pos', 'ตำแหน่งสายงาน'], ['st', 'สถานะ']],
+  // ฐานข้อมูลกรอบอัตรากำลัง: หน่วยงาน × สายงาน/ตำแหน่ง → กรอบ (ใช้เติมช่อง "กรอบ" ในฟอร์มคำขออัตโนมัติ)
+  'กรอบอัตรากำลัง': [['org', 'หน่วยงาน'], ['pos', 'สายงาน/ตำแหน่ง'], ['frame', 'กรอบ']],
   'ประวัติ': [['at', 'เวลา'], ['user', 'ผู้ใช้'], ['action', 'การกระทำ'], ['ref', 'อ้างอิง'], ['detail', 'รายละเอียด']]
 };
 const TEXT_KEYS = ['id', 'round', 'posno', 'username', 'phone', 'type'];
@@ -265,7 +267,7 @@ function doGet() {
  * เรียกได้เฉพาะฟังก์ชันในรายการ API_IMPL (ฟังก์ชันตั้งค่า/เมนูในชีตเรียกจากภายนอกไม่ได้)
  */
 const API_IMPL = { apiLogin, apiLogout, apiBootstrap, apiChangePassword, apiListRequests, apiSaveRequest,
-  apiWithdraw, apiReview, apiDeleteRequest, apiDeleteRequests, apiLookupPosition, apiPositionInfo, apiImportPositions, apiClearPositions, apiListUsers, apiSaveUser, apiResetPassword, apiDeleteUser,
+  apiWithdraw, apiReview, apiDeleteRequest, apiDeleteRequests, apiLookupPosition, apiPositionInfo, apiImportPositions, apiClearPositions, apiLookupFrame, apiFrameInfo, apiImportFrames, apiClearFrames, apiListUsers, apiSaveUser, apiResetPassword, apiDeleteUser,
   apiSaveRound, apiApplyRoundWindows, apiDeleteRound, apiSaveOrgs, apiExportRound, apiExportJson, apiImportRequests, apiVersion };
 
 function doPost(e) {
@@ -798,6 +800,90 @@ function apiClearPositions(token) {
     if (sh && sh.getMaxRows() > 1) sh.getRange(2, 1, sh.getMaxRows() - 1, POS_COLS).clearContent();
     PropertiesService.getScriptProperties().deleteProperty('POS_UPDATED');
     log_(u.username, 'ล้างฐานข้อมูลตำแหน่ง จ.18', '', n + ' ตำแหน่ง');
+    return { cleared: n };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/* ── ฐานข้อมูลกรอบอัตรากำลัง (หน่วยงาน × สายงาน/ตำแหน่ง → กรอบ) ── */
+
+const FRAME_COLS = 3;
+const fkey_ = s => String(s === null || s === undefined ? '' : s).replace(/\s+/g, '').toLowerCase();
+/** ชื่อหน่วยงานสำหรับจับคู่: ตัดส่วนท้าย " ตำบล…" (เช่น รพ.สต.บ้านป่าแป๋ ตำบลป่าแป๋) */
+const fokey_ = s => fkey_(String(s === null || s === undefined ? '' : s).replace(/\s+ตำบล.*$/, ''));
+/** สายงานในไฟล์กรอบเป็นกลุ่ม คั่นด้วย "/" เช่น พยาบาลวิชาชีพ/พยาบาลเทคนิค → แยกเป็นรายตำแหน่ง */
+const fsegs_ = s => String(s === null || s === undefined ? '' : s).split('/').map(fkey_).filter(Boolean);
+
+/**
+ * ค้นกรอบจากหน่วยงาน + สายงาน/ตำแหน่ง — orgs = รายชื่อหน่วยงานที่ลองค้นตามลำดับ (ใช้ชื่อแรกที่พบ)
+ * ชื่อตำแหน่งตรงทั้งหมดก่อน ถ้าไม่พบลองแบบขึ้นต้นด้วยกัน · หลายแถวที่ตรงกัน = รวมกรอบ
+ */
+function apiLookupFrame(token, orgs, pos) {
+  auth_(token);
+  const sh = ss_().getSheetByName(SH.FRAME);
+  const last = sh ? sh.getLastRow() : 1;
+  if (last < 2) return { status: 'nodb' };
+  const pk = fkey_(pos);
+  const ok = (Array.isArray(orgs) ? orgs : [orgs]).map(fokey_).filter(Boolean);
+  if (!pk || !ok.length) return { status: 'none' };
+  const rows = sh.getRange(2, 1, last - 1, FRAME_COLS).getValues();
+  for (const o of ok) {
+    const inOrg = rows.filter(r => fokey_(r[0]) === o);
+    if (!inOrg.length) continue;
+    let hit = inOrg.filter(r => fsegs_(r[1]).indexOf(pk) >= 0);
+    if (!hit.length) hit = inOrg.filter(r => fsegs_(r[1]).some(k => k.indexOf(pk) === 0 || pk.indexOf(k) === 0));
+    if (hit.length) return { status: 'ok', frame: hit.reduce((a, r) => a + (Number(r[2]) || 0), 0), org: String(hit[0][0]), pos: String(hit[0][1]), n: hit.length };
+  }
+  return { status: 'none' };
+}
+
+function apiFrameInfo(token) {
+  auth_(token, 'admin');
+  const sh = ss_().getSheetByName(SH.FRAME);
+  return { count: sh ? Math.max(sh.getLastRow() - 1, 0) : 0, updated: PropertiesService.getScriptProperties().getProperty('FRAME_UPDATED') || '' };
+}
+
+/** นำเข้ากรอบเป็นชุด: rows = [[หน่วยงาน, สายงาน/ตำแหน่ง, กรอบ], ...] · first = ล้างข้อมูลเดิมก่อน · last = บันทึกเวลาอัปเดต */
+function apiImportFrames(token, rows, first, last) {
+  const u = auth_(token, 'admin');
+  if (!Array.isArray(rows)) throw new Error('ข้อมูลไม่ถูกต้อง');
+  if (rows.length > 6000) throw new Error('ส่งข้อมูลครั้งละไม่เกิน 6,000 แถว');
+  const lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    const sh = ensureSheet_(ss_(), SH.FRAME);
+    if (first && sh.getMaxRows() > 1) sh.getRange(2, 1, sh.getMaxRows() - 1, FRAME_COLS).clearContent();
+    const data = rows.map(r => [clean_(r && r[0]), clean_(r && r[1]), Number(String(r && r[2]).replace(/,/g, ''))])
+      .filter(r => r[0] && r[1] && isFinite(r[2]) && r[2] >= 0);
+    let total = Math.max(sh.getLastRow() - 1, 0);
+    if (data.length) {
+      const start = sh.getLastRow() + 1;
+      const need = start + data.length - 1 - sh.getMaxRows();
+      if (need > 0) sh.insertRowsAfter(sh.getMaxRows(), need);
+      sh.getRange(start, 1, data.length, FRAME_COLS).setValues(data);
+      total += data.length;
+    }
+    if (last) {
+      PropertiesService.getScriptProperties().setProperty('FRAME_UPDATED', Utilities.formatDate(new Date(), TZ, "yyyy-MM-dd'T'HH:mm:ss"));
+      log_(u.username, 'นำเข้าฐานข้อมูลกรอบอัตรากำลัง', '', total + ' รายการ');
+    }
+    return { added: data.length, total: total };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function apiClearFrames(token) {
+  const u = auth_(token, 'admin');
+  const lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    const sh = ss_().getSheetByName(SH.FRAME);
+    const n = sh ? Math.max(sh.getLastRow() - 1, 0) : 0;
+    if (sh && sh.getMaxRows() > 1) sh.getRange(2, 1, sh.getMaxRows() - 1, FRAME_COLS).clearContent();
+    PropertiesService.getScriptProperties().deleteProperty('FRAME_UPDATED');
+    log_(u.username, 'ล้างฐานข้อมูลกรอบอัตรากำลัง', '', n + ' รายการ');
     return { cleared: n };
   } finally {
     lock.releaseLock();

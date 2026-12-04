@@ -29,6 +29,17 @@
     { type: '1', posno: '9012', prov: 'แพร่', org: 'สสจ.แพร่', grp: 'กลุ่มงานบริหารทรัพยากรบุคคล', work: 'งานสรรหาและบรรจุแต่งตั้ง', pos: 'นักทรัพยากรบุคคล', st: 'มีคนครอง' },
     { type: '1', posno: '120044', prov: 'ลำพูน', org: 'สสอ.บ้านโฮ่ง', grp: '', work: '', pos: 'นักวิชาการสาธารณสุข', st: 'มีคนครอง' }
   ];
+  /* ฐานข้อมูลกรอบอัตรากำลัง (ตัวอย่างสมมติ) */
+  const FRAMEDB = [
+    { org: 'รพศ.นครพิงค์', pos: 'เภสัชกร', frame: 18 },
+    { org: 'รพศ.นครพิงค์', pos: 'พยาบาลวิชาชีพ', frame: 320 },
+    { org: 'รพท.ฝาง', pos: 'พยาบาลวิชาชีพ', frame: 140 },
+    { org: 'รพท.น่าน', pos: 'นักรังสีการแพทย์', frame: 6 },
+    { org: 'สสจ.แพร่', pos: 'นักทรัพยากรบุคคล', frame: 5 }
+  ];
+  const fk = s => String(s == null ? '' : s).replace(/\s+/g, '').toLowerCase();
+  const fok = s => fk(String(s == null ? '' : s).replace(/\s+ตำบล.*$/, ''));
+  const fsegs = s => String(s == null ? '' : s).split('/').map(fk).filter(Boolean);
   const TH_M = ['มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน', 'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'];
   let seq = 0;
   const REQS = [];
@@ -174,6 +185,20 @@
       return { status: other ? 'othertype' : 'ok', items: rows.map(r => Object.assign({ typeName: { 1: 'ข้าราชการ', 2: 'พนักงานราชการ', 3: 'พนักงานกระทรวงสาธารณสุข', 5: 'ลูกจ้างชั่วคราว' }[r.type] || '' }, r)) };
     },
     apiPositionInfo(tok) { who(tok); return { count: POSDB.length, updated: iso(day(0)) }; },
+    apiLookupFrame(tok, orgs, pos) {
+      who(tok); if (!FRAMEDB.length) return { status: 'nodb' };
+      const pk = fk(pos); if (!pk) return { status: 'none' };
+      for (const o of [].concat(orgs).map(fok).filter(Boolean)) {
+        const inOrg = FRAMEDB.filter(r => fok(r.org) === o); if (!inOrg.length) continue;
+        let hit = inOrg.filter(r => fsegs(r.pos).indexOf(pk) >= 0);
+        if (!hit.length) hit = inOrg.filter(r => fsegs(r.pos).some(k => k.indexOf(pk) === 0 || pk.indexOf(k) === 0));
+        if (hit.length) return { status: 'ok', frame: hit.reduce((a, r) => a + r.frame, 0), org: hit[0].org, pos: hit[0].pos, n: hit.length };
+      }
+      return { status: 'none' };
+    },
+    apiFrameInfo(tok) { who(tok); return { count: FRAMEDB.length, updated: iso(day(0)) }; },
+    apiImportFrames(tok, rows, first) { who(tok); if (first) FRAMEDB.length = 0; rows.forEach(r => FRAMEDB.push({ org: r[0], pos: r[1], frame: Number(r[2]) })); return { added: rows.length, total: FRAMEDB.length }; },
+    apiClearFrames(tok) { who(tok); const n = FRAMEDB.length; FRAMEDB.length = 0; return { cleared: n }; },
     apiClearPositions(tok) { who(tok); const n = POSDB.length; POSDB.length = 0; return { cleared: n }; },
     apiImportPositions(tok, rows, first) { who(tok); if (first) POSDB.length = 0; rows.forEach(r => POSDB.push({ type: r[0], posno: r[1], prov: r[2], org: r[3], grp: r[4], work: r[5], pos: r[6], st: r[7] })); return { added: rows.length, total: POSDB.length }; },
     apiDeleteRequests(tok, ids) { who(tok); ids.forEach(id => { const i = REQS.findIndex(r => r.id === id); if (i >= 0) REQS.splice(i, 1); }); return ids; },
