@@ -1126,7 +1126,7 @@ function toggleTheme() { store.set('vr_theme', isDark() ? 'light' : 'dark', loca
 
 /* ───────────── login ───────────── */
 /** รหัสรุ่นของหน้าเว็บ (สคริปต์ build ใส่ให้) — บน GitHub Pages เทียบกับ apiVersion ของเว็บแอป เพื่อเตือนเมื่อ Deploy ยังเป็นรุ่นเก่า */
-const PAGE_BUILD = '3d9bef56';
+const PAGE_BUILD = 'fd6f8f31';
 function checkServerBuild() {
   if (!window.REMOTE_URL || /^_/.test(PAGE_BUILD)) return;
   fetch(window.REMOTE_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn: 'apiVersion', args: [] }) })
@@ -1645,7 +1645,7 @@ function viewList() {
   const B = S.boot, u = B.user, F = S.filters;
   const provSel = u.role === 'admin' ? `<select class="input" data-change="f-prov" aria-label="จังหวัด"><option value="">ทุกจังหวัด</option>${B.provinces.map(p => `<option ${F.prov === p ? 'selected' : ''}>${esc(p)}</option>`).join('')}</select>` : '';
   const orgSel = B.orgs.length > 1 ? `<select class="input" data-change="f-org" aria-label="หน่วยงาน"><option value="">ทุกหน่วยงาน</option>${B.orgs.filter(o => !F.prov || o.prov === F.prov).map(o => `<option ${F.org === o.org ? 'selected' : ''}>${esc(o.org)}</option>`).join('')}</select>` : '';
-  const exp = `<button class="btn" data-act="export">${icon('sheet')} ${isAdmin() ? 'ออกบัญชีแนบท้าย' : 'บัญชีแนบท้าย · ดูตัวอย่าง'}</button>` + (isAdmin() ? `<button class="btn icon" data-act="import" title="นำเข้าจากไฟล์บัญชี (.xlsx)" aria-label="นำเข้าจากไฟล์บัญชี (.xlsx)">${icon('upload')}</button><button class="btn icon" data-act="export-json" title="ส่งออก JSON สำหรับ Dashboard" aria-label="ส่งออก JSON สำหรับ Dashboard">${icon('download')}</button>` : '');
+  const exp = `<button class="btn" data-act="export">${icon('sheet')} ออกบัญชีแนบท้าย</button>` + (isAdmin() ? `<button class="btn icon" data-act="import" title="นำเข้าจากไฟล์บัญชี (.xlsx)" aria-label="นำเข้าจากไฟล์บัญชี (.xlsx)">${icon('upload')}</button><button class="btn icon" data-act="export-json" title="ส่งออก JSON สำหรับ Dashboard" aria-label="ส่งออก JSON สำหรับ Dashboard">${icon('download')}</button>` : '');
   return `<div class="card">
     <div class="toolbar">
       <div class="input-wrap">${icon('search')}<input class="input" type="search" id="q" placeholder="ค้นหาเลขตำแหน่ง ชื่อตำแหน่ง หน่วยงาน รหัสคำขอ…" value="${esc(F.q)}" aria-label="ค้นหา"></div>
