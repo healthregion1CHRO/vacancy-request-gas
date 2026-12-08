@@ -85,6 +85,12 @@ h1,h2,h3{font-family:var(--font-head);margin:0;line-height:1.25}
 /* ── form ── */
 .input,select.input,textarea.input{width:100%;min-height:42px;padding:9px 12px;border:1px solid var(--border);border-radius:10px;background:var(--surface);transition:border-color .15s,box-shadow .15s}
 textarea.input{min-height:84px;resize:vertical}
+/* combo: ช่องพิมพ์เอง + รายการเลือก — หน้าตาเหมือนรายการของ select */
+.combo{position:relative}
+.combo .input{padding-right:34px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%236b8193' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center}
+.combo-list{position:absolute;left:0;right:0;top:100%;z-index:60;margin:0;padding:0;list-style:none;max-height:280px;overflow-y:auto;background:var(--surface);color:var(--ink);border:1px solid var(--border-strong);box-shadow:var(--shadow);font:inherit}
+.combo-list li{padding:4px 12px;cursor:default;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.combo-list li:hover,.combo-list li.on{background:var(--accent);color:var(--on-accent)}
 .input:hover{border-color:var(--border-strong)}
 .input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 22%,transparent)}
 .input.err{border-color:var(--bad);box-shadow:0 0 0 3px color-mix(in srgb,var(--bad) 18%,transparent)}
@@ -638,7 +644,7 @@ function toggleTheme() { store.set('vr_theme', isDark() ? 'light' : 'dark', loca
 
 /* ───────────── login ───────────── */
 /** รหัสรุ่นของหน้าเว็บ (สคริปต์ build ใส่ให้) — บน GitHub Pages เทียบกับ apiVersion ของเว็บแอป เพื่อเตือนเมื่อ Deploy ยังเป็นรุ่นเก่า */
-const PAGE_BUILD = 'a3481dac';
+const PAGE_BUILD = 'd3d7e1d6';
 function checkServerBuild() {
   if (!window.REMOTE_URL || /^_/.test(PAGE_BUILD)) return;
   fetch(window.REMOTE_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn: 'apiVersion', args: [] }) })
@@ -942,7 +948,8 @@ function fieldHtml(cat, k, val, required, cls) {
     const list = S.boot.lists[F.list];
     ctl = `<select class="input" id="${id}" name="${k}"><option value="">— เลือก —</option>${list.map(o => `<option ${o === v ? 'selected' : ''}>${esc(o)}</option>`).join('')}${v && list.indexOf(v) < 0 ? `<option selected>${esc(v)}</option>` : ''}</select>`;
   } else if (F.type === 'combo') {
-    ctl = `<input class="input" id="${id}" name="${k}" list="dl_${k}" value="${esc(v)}" placeholder="เลือกจากรายการ หรือพิมพ์เอง"><datalist id="dl_${k}">${S.boot.lists[F.list].map(o => `<option value="${esc(o)}">`).join('')}</datalist>`;
+    // รายการเลือกแบบกำหนดเอง (แทน datalist ซึ่งเบราว์เซอร์วาดด้วยฟอนต์ระบบ) → ใช้ฟอนต์เดียวกับ select
+    ctl = `<div class="combo"><input class="input" id="${id}" name="${k}" value="${esc(v)}" placeholder="เลือกจากรายการ หรือพิมพ์เอง" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="cl_${k}" data-combo><ul class="combo-list" id="cl_${k}" role="listbox" hidden>${S.boot.lists[F.list].map(o => `<li role="option" data-v="${esc(o)}">${esc(o)}</li>`).join('')}</ul></div>`;
   } else if (F.type === 'textarea') {
     ctl = `<textarea class="input" id="${id}" name="${k}" rows="3" placeholder="${esc(F.ph || '')}">${esc(v)}</textarea>`;
   } else if (F.type === 'number') {
@@ -2186,6 +2193,47 @@ document.addEventListener('input', e => {
   if (t.id === 'q') { S.filters.q = t.value; debounce(refreshList, 150)(); }
   if (t.closest('#reqForm')) formInput(t);
 });
+/* ── combo: ช่องพิมพ์เอง + รายการเลือก (แทน datalist) ── */
+const combo = {
+  list: inp => inp.parentNode.querySelector('.combo-list'),
+  open(inp, filter) {
+    const ul = combo.list(inp), q = filter ? inp.value.trim().toLowerCase() : '';
+    let n = 0;
+    ul.querySelectorAll('li').forEach(li => { const show = !q || li.dataset.v.toLowerCase().indexOf(q) >= 0; li.hidden = !show; li.classList.remove('on'); if (show) n++; });
+    ul.hidden = !n; inp.setAttribute('aria-expanded', n ? 'true' : 'false');
+  },
+  close(inp) { const ul = combo.list(inp); if (ul) ul.hidden = true; inp.setAttribute('aria-expanded', 'false'); },
+  pick(inp, v) {
+    inp.value = v; combo.close(inp);
+    inp.dispatchEvent(new Event('input', { bubbles: true })); inp.dispatchEvent(new Event('change', { bubbles: true }));
+  },
+  move(inp, d) {
+    const items = [...combo.list(inp).querySelectorAll('li:not([hidden])')];
+    if (!items.length) return;
+    let i = items.findIndex(li => li.classList.contains('on'));
+    if (i >= 0) items[i].classList.remove('on');
+    i = i < 0 ? (d > 0 ? 0 : items.length - 1) : (i + d + items.length) % items.length;
+    items[i].classList.add('on'); items[i].scrollIntoView({ block: 'nearest' });
+  }
+};
+document.addEventListener('mousedown', e => {
+  const li = e.target.closest('.combo-list li');
+  if (li) { e.preventDefault(); combo.pick(li.parentNode.parentNode.querySelector('[data-combo]'), li.dataset.v); return; }
+  const inp = e.target.closest('[data-combo]');
+  document.querySelectorAll('[data-combo][aria-expanded="true"]').forEach(x => { if (x !== inp) combo.close(x); });
+  if (inp) { if (inp.getAttribute('aria-expanded') === 'true') combo.close(inp); else combo.open(inp, false); }
+});
+document.addEventListener('focusout', e => { if (e.target.matches('[data-combo]')) combo.close(e.target); });
+document.addEventListener('input', e => { if (e.target.matches('[data-combo]') && e.isTrusted) combo.open(e.target, true); });
+document.addEventListener('keydown', e => {
+  const inp = e.target;
+  if (!inp.matches || !inp.matches('[data-combo]')) return;
+  const isOpen = inp.getAttribute('aria-expanded') === 'true';
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); if (!isOpen) combo.open(inp, false); combo.move(inp, e.key === 'ArrowDown' ? 1 : -1); }
+  else if (e.key === 'Enter' && isOpen) { const on = combo.list(inp).querySelector('li.on'); if (on) { e.preventDefault(); combo.pick(inp, on.dataset.v); } }
+  else if (e.key === 'Escape' && isOpen) { e.stopPropagation(); combo.close(inp); }
+}, true);
+
 window.addEventListener('scroll', () => { const t = $('#top'); if (t) t.classList.toggle('scrolled', window.scrollY > 4); }, { passive: true });
 try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme); } catch (e) { /* เบราว์เซอร์เก่า */ }
 
