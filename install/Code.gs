@@ -133,7 +133,7 @@ const CATS = [
     labels: { pos: 'ชื่อตำแหน่ง', cond: 'เงื่อนไขในการขอใช้' }, selects: { exec: 'EXECS', cond: 'CONDS' },
     fsecs: [{ title: 'เงื่อนไขในการขอใช้ / ผู้ที่จะมาดำรงตำแหน่ง', fields: ['cond', 'person'] }], noMore: true },
   { key: 'gov', name: 'ขอใช้ตำแหน่ง พรก.', staff: 'พนักงานราชการ', icon: 'briefcase',
-    desc: 'ขอใช้ตำแหน่งพนักงานราชการ', sheet: ' พรก',
+    desc: 'ขอใช้ตำแหน่ง/รับย้าย พนักงานราชการ', sheet: ' พรก',
     title: 'ผลการพิจารณา การขอใช้ตำแหน่งพนักงานราชการ', grp: 'ข้อมูลตำแหน่ง',
     xw: [5.4, 18.6, 23.8, 12.6, 20.4, 12.4, 18, 18, 18, 28.6, 9.1, 10.1, 10.4, 14.8],
     fields: ['posno', 'pos', 'cond', 'person', 'newpos', 'newunit', 'newdept', 'frame', 'actual'], required: ['posno', 'pos', 'newpos', 'newunit', 'newdept'],
@@ -217,7 +217,7 @@ const SEED_USERNAMES = {
 // ==CONFIG-END==
 
 /** รหัสรุ่นของโค้ด (install/build.ps1 ใส่ให้ตอนสร้างไฟล์) — หน้าเว็บบน GitHub Pages ใช้ตรวจว่า Deploy ตรงรุ่นกับหน้าเว็บ */
-const BUILD_ID = '9d142f8b';
+const BUILD_ID = '7db9d8e6';
 function apiVersion() { return BUILD_ID; }
 
 const SH = { REQ: 'คำขอ', USERS: 'ผู้ใช้', ROUNDS: 'รอบการประชุม', ORGS: 'หน่วยงาน', LOG: 'ประวัติ', POS: 'ตำแหน่ง จ.18', FRAME: 'กรอบอัตรากำลัง' };
