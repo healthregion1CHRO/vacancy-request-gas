@@ -534,6 +534,9 @@ const roundOptCls = r => { const t = roundSt(r); return t.indexOf('เปิด�
 const roundSelCls = (rs, id, fb) => 'input ' + roundOptCls(rs.find(r => String(r.id) === String(id)) || (fb ? rs[0] : null) || {});
 const ROUND_SEL_JS = "this.className='input '+this.options[this.selectedIndex].className";
 const roundTone = r => ({ 'เปิดรับ': 't-ok', 'ปิดรับ': 't-warn', 'ปิดรับ (เลยกำหนด)': 't-warn', 'ยังไม่เปิดรับ': 't-mute', 'ประชุมแล้ว': 't-mute' })[roundSt(r)] || '';
+/** ลำดับในช่องเลือกรอบ: เปิดรับ → ยังไม่เปิดรับ → ปิดรับ → ประชุมแล้ว (ในกลุ่มเดียวกันคงลำดับ ครั้งที่ เดิม) */
+const ROUND_ORDER = st => st === 'เปิดรับ' ? 0 : st === 'ยังไม่เปิดรับ' ? 1 : st.indexOf('ปิดรับ') === 0 ? 2 : 3;
+const roundsForPick = rs => rs.map((r, i) => ({ r, i, o: ROUND_ORDER(roundSt(r)) })).sort((a, b) => a.o - b.o || a.i - b.i).map(x => x.r);
 const openRound = () => S.boot.rounds.find(isOpenR);
 const openRounds = () => S.boot.rounds.filter(isOpenR);
 /** รอบตั้งต้นของคำขอใหม่: รอบที่เลือกอยู่ด้านบนถ้าเปิดรับ ไม่งั้นรอบแรกที่เปิดรับ */
@@ -650,7 +653,7 @@ function toggleTheme() { store.set('vr_theme', isDark() ? 'light' : 'dark', loca
 
 /* ───────────── login ───────────── */
 /** รหัสรุ่นของหน้าเว็บ (สคริปต์ build ใส่ให้) — บน GitHub Pages เทียบกับ apiVersion ของเว็บแอป เพื่อเตือนเมื่อ Deploy ยังเป็นรุ่นเก่า */
-const PAGE_BUILD = 'f3e623b6';
+const PAGE_BUILD = '2bcef0d3';
 function checkServerBuild() {
   if (!window.REMOTE_URL || /^_/.test(PAGE_BUILD)) return;
   fetch(window.REMOTE_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn: 'apiVersion', args: [] }) })
@@ -802,7 +805,7 @@ function renderNav() {
 }
 
 function renderRoundPick() {
-  const opts = S.boot.rounds.map(r => `<option class="${roundOptCls(r)}" value="${esc(r.id)}" ${String(S.round) === String(r.id) ? 'selected' : ''}>${esc(r.name)}${r.month ? ' · ' + esc(r.month) : ''}${roundOptCls(r) ? ' · ' + esc(roundSt(r)) : ''}</option>`).join('');
+  const opts = roundsForPick(S.boot.rounds).map(r => `<option class="${roundOptCls(r)}" value="${esc(r.id)}" ${String(S.round) === String(r.id) ? 'selected' : ''}>${esc(r.name)}${r.month ? ' · ' + esc(r.month) : ''}${roundOptCls(r) ? ' · ' + esc(roundSt(r)) : ''}</option>`).join('');
   $('#roundPick').innerHTML = `${icon('calendar', 'muted')}<select class="${roundSelCls(S.boot.rounds, S.round)}" data-change="round" onchange="${ROUND_SEL_JS}" aria-label="เลือกรอบการประชุม"><option value="">ทุกรอบการประชุม</option>${opts}</select>`;
 }
 
@@ -988,7 +991,7 @@ function formHtml() {
   const more = cat.noMore ? [] : (cat.fields.indexOf('reason') >= 0 ? ['reason'] : []).concat(cat.noNote ? [] : B.tailFields); // noMore: ไม่มีหัวข้อ "รายละเอียดเพิ่มเติม" · noNote: ไม่มีช่องหมายเหตุ (หมายเหตุเดิมยังอยู่ใน f.data)
   const sh = shortOf(d);
   const curRound = d.round || (defRound() || {}).id;
-  const roundOpts = isAdmin() ? B.rounds.slice() : openRounds().slice();
+  const roundOpts = isAdmin() ? roundsForPick(B.rounds) : openRounds().slice();
   let n = 0;
   return `<form class="card" id="reqForm" novalidate style="--c:${catColor(cat.key)}" onsubmit="return false">
     <div class="formhead"><div class="ic">${icon(cat.icon)}</div>
