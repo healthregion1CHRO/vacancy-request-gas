@@ -130,7 +130,7 @@ const CATS = [
     title: 'ผลการพิจารณา การขอใช้ตำแหน่งข้าราชการ', grp: 'ข้อมูลตำแหน่ง',
     xw: [6.4, 12.4, 34.9, 12, 19.6, 11.8, 11.6, 18.4, 20, 8.8, 10, 10.9, 15.4],
     fields: ['posno', 'pos', 'level', 'exec', 'cond', 'person', 'frame', 'actual'], required: ['posno', 'pos', 'cond'],
-    labels: { pos: 'ชื่อตำแหน่ง', cond: 'เงื่อนไขในการขอใช้' },
+    labels: { pos: 'ชื่อตำแหน่ง', cond: 'เงื่อนไขในการขอใช้' }, selects: { exec: 'EXECS', cond: 'CONDS' },
     fsecs: [{ title: 'เงื่อนไขในการขอใช้ / ผู้ที่จะมาดำรงตำแหน่ง', fields: ['cond', 'person'] }], noMore: true },
   { key: 'gov', name: 'ขอใช้ตำแหน่ง พรก.', staff: 'พนักงานราชการ', icon: 'briefcase',
     desc: 'ขอใช้ตำแหน่งพนักงานราชการ', sheet: ' พรก',
