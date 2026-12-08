@@ -380,6 +380,12 @@ table.tbl{width:100%;border-collapse:separate;border-spacing:0;font-size:14px}
 .formhead{border-top:4px solid var(--black);border-radius:var(--radius) var(--radius) 0 0}
 .card-h h3,.sec h4{color:var(--ink)}
 .sec h4 .n{background:var(--black);color:#fff}
+/* แบ่งหัวข้อในฟอร์มด้วยสีพื้นหลัง (ไม่มีเส้นคั่น): กล่องสีอ่อนสลับ ฟ้า / เขียว */
+#reqForm .sec{border-bottom:none;margin:12px 16px;padding:16px 18px 18px;border-radius:12px;background:var(--surface-alt)}
+#reqForm .sec:nth-of-type(odd){background:var(--brand-soft)}
+#reqForm .formfoot{margin-top:4px}
+#reqForm .sec h4{font-size:15px}
+@media (max-width:640px){#reqForm .sec{margin:10px 8px;padding:14px 12px 16px}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 select.opt-ok,option.opt-ok{color:var(--ok)}
 select.opt-bad,option.opt-bad{color:var(--bad)}
@@ -644,7 +650,7 @@ function toggleTheme() { store.set('vr_theme', isDark() ? 'light' : 'dark', loca
 
 /* ───────────── login ───────────── */
 /** รหัสรุ่นของหน้าเว็บ (สคริปต์ build ใส่ให้) — บน GitHub Pages เทียบกับ apiVersion ของเว็บแอป เพื่อเตือนเมื่อ Deploy ยังเป็นรุ่นเก่า */
-const PAGE_BUILD = '0be9f615';
+const PAGE_BUILD = 'f3e623b6';
 function checkServerBuild() {
   if (!window.REMOTE_URL || /^_/.test(PAGE_BUILD)) return;
   fetch(window.REMOTE_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn: 'apiVersion', args: [] }) })
