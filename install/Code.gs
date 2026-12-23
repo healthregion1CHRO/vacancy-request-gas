@@ -57,6 +57,7 @@ const FIELDS = {
   posno:   { label: 'ตำแหน่งเลขที่', type: 'text', ph: 'เช่น 183868', mono: true },
   pos:     { label: 'ชื่อสายงาน / ตำแหน่ง', type: 'text', ph: 'เช่น พยาบาลวิชาชีพ' },
   level:   { label: 'ระดับ', type: 'select', list: 'LEVELS' },
+  newlevel: { label: 'ระดับที่ขอปรับลด', type: 'select', list: 'LEVELS' },
   exec:    { label: 'ชื่อตำแหน่งทางการบริหาร', type: 'combo', list: 'EXECS' },
   newpos:  { label: 'ตำแหน่งใหม่ / ตัดโอนตำแหน่ง', type: 'textarea' },
   newunit: { label: 'ส่วนราชการใหม่', type: 'textarea', ph: 'หน่วยงานปลายทางที่จะตัดโอนไป' },
@@ -84,7 +85,7 @@ const FORM_FONT = 'TH Sarabun New';
 const HEAD_FIELDS = ['org', 'unit', 'dept', 'work', 'letterno'];
 const TAIL_FIELDS = ['note'];
 
-/** 11 ประเภทคำขอ ตามชีตในบัญชีการขอใช้ตำแหน่งว่างประจำเดือน */
+/** 12 ประเภทคำขอ ตามชีตในบัญชีการขอใช้ตำแหน่งว่างประจำเดือน */
 const CATS = [
   { key: 'improve', name: 'ปรับปรุงตำแหน่ง ขรก.', staff: 'ข้าราชการ', icon: 'wrench',
     desc: 'ปรับปรุงตำแหน่งว่างไปเป็นสายงานอื่น', sheet: 'ปรับปรุง (ขรก)',
@@ -95,6 +96,13 @@ const CATS = [
     fsecs: [{ title: 'เงื่อนไข / ผู้ที่จะมาดำรงตำแหน่ง', fields: ['cond', 'person'] }, { title: 'ขอปรับปรุงตำแหน่งเป็น', fields: ['newpos', 'newunit', 'newdept'] }, { title: 'ตำแหน่งที่จะนำมายุบรวม (ถ้ามี)', fields: ['mergeno', 'mergepos'] }],
     over: { newpos: { type: 'text', ph: 'เช่น นักวิชาการสาธารณสุข' }, newunit: { type: 'text', ph: 'เช่น รพ.สต.บ้านหัวฝาย สสอ.แม่แตง' } },
     xgroups: { newpos: 'ขอปรับปรุงตำแหน่งเป็น', newunit: 'ขอปรับปรุงตำแหน่งเป็น', newdept: 'ขอปรับปรุงตำแหน่งเป็น', mergeno: 'ตำแหน่งที่จะนำมายุบรวม', mergepos: 'ตำแหน่งที่จะนำมายุบรวม' }, noMore: true },
+  { key: 'lowerTemp', name: 'ปรับลดระดับชั่วคราว', staff: 'ข้าราชการ', icon: 'leveldown',
+    desc: 'ปรับลดระดับตำแหน่งว่างข้าราชการเป็นการชั่วคราว', sheet: 'ปรับลดระดับชั่วคราว',
+    title: 'ผลการพิจารณา การปรับลดระดับตำแหน่งข้าราชการเป็นการชั่วคราว', grp: 'ข้อมูลตำแหน่งเดิม', form: 'meeting',
+    xw: [6.4, 13, 30, 11.8, 23.1, 18, 20, 22, 20, 7.1, 7.1, 9.2, 12.8],
+    fields: ['posno', 'pos', 'level', 'newlevel', 'cond', 'person', 'frame', 'actual'], required: ['posno', 'pos', 'level', 'newlevel'],
+    labels: { level: 'ระดับ (เดิม)' },
+    fsecs: [{ title: 'ขอปรับลดระดับเป็น (ชั่วคราว)', fields: ['newlevel'] }, { title: 'เงื่อนไข / ผู้ที่จะมาดำรงตำแหน่ง', fields: ['cond', 'person'] }], noMore: true },
   { key: 'transfer', name: 'เกลี่ยอัตรา ขรก. (มีคนครอง)', staff: 'ข้าราชการ', icon: 'swap',
     desc: 'ตัดโอนตำแหน่งและอัตราเงินเดือน ตำแหน่งที่มีคนครอง', sheet: 'เกลี่ยอัตราตัดโอน (ขรก)',
     title: 'ผลการพิจารณา การเกลี่ยอัตราตำแหน่งข้าราชการ (ตัดโอนตำแหน่งและอัตราเงินเดือน)', grp: 'ตำแหน่ง / ส่วนราชการ เดิม',
@@ -217,7 +225,7 @@ const SEED_USERNAMES = {
 // ==CONFIG-END==
 
 /** รหัสรุ่นของโค้ด (install/build.ps1 ใส่ให้ตอนสร้างไฟล์) — หน้าเว็บบน GitHub Pages ใช้ตรวจว่า Deploy ตรงรุ่นกับหน้าเว็บ */
-const BUILD_ID = '7db9d8e6';
+const BUILD_ID = '0caa725b';
 function apiVersion() { return BUILD_ID; }
 
 const SH = { REQ: 'คำขอ', USERS: 'ผู้ใช้', ROUNDS: 'รอบการประชุม', ORGS: 'หน่วยงาน', LOG: 'ประวัติ', POS: 'ตำแหน่ง จ.18', FRAME: 'กรอบอัตรากำลัง' };
@@ -226,7 +234,7 @@ const SCHEMA = {
   'คำขอ': [['id', 'รหัสคำขอ'], ['round', 'รอบ'], ['cat', 'ประเภทคำขอ'], ['staff', 'ประเภทบุคลากร'], ['prov', 'จังหวัด'],
     ['org', 'สังกัด'], ['unit', 'ส่วนราชการ'], ['dept', 'กลุ่มงาน'], ['work', 'งาน'], ['letterno', 'เลขที่หนังสือ'], ['posno', 'ตำแหน่งเลขที่'], ['pos', 'ชื่อสายงาน'],
     ['level', 'ระดับ'], ['exec', 'ตำแหน่งทางการบริหาร'], ['newpos', 'ตำแหน่งใหม่'], ['newunit', 'ส่วนราชการใหม่'], ['cutpos', 'ตัดโอนตำแหน่ง'], ['newdept', 'กลุ่มงานใหม่'], ['mergeno', 'ตำแหน่งเลขที่ (ยุบ)'], ['mergepos', 'ชื่อสายงาน (ยุบ)'],
-    ['cond', 'เงื่อนไข'], ['person', 'ผู้ที่จะมาดำรงตำแหน่ง'], ['typeold', 'ประเภทการจ้างเดิม'], ['typenew', 'ประเภทการจ้างใหม่'],
+    ['cond', 'เงื่อนไข'], ['person', 'ผู้ที่จะมาดำรงตำแหน่ง'], ['typeold', 'ประเภทการจ้างเดิม'], ['typenew', 'ประเภทการจ้างใหม่'], ['newlevel', 'ระดับที่ขอปรับลด'],
     ['frame', 'กรอบ'], ['actual', 'ปฏิบัติงานจริง'], ['short', 'ขาด'], ['reason', 'เหตุผลประกอบ'], ['note', 'หมายเหตุ'],
     ['status', 'สถานะ'], ['result', 'ผลการพิจารณาเขต'], ['reviewNote', 'ข้อเสนอแนะจากเขต'],
     ['createdBy', 'ผู้บันทึก'], ['createdAt', 'วันที่บันทึก'], ['updatedBy', 'ผู้แก้ไขล่าสุด'], ['updatedAt', 'วันที่แก้ไขล่าสุด'],
@@ -251,7 +259,8 @@ const TZ = 'Asia/Bangkok';
 
 /* ───────────────────────────── หน้าเว็บ ───────────────────────────── */
 
-function doGet() {
+function doGet(e) {
+  if (e && e.parameter && e.parameter.api === 'results') return resultsFeed_(e.parameter.key);
   // ไฟล์ติดตั้ง (install/) = Code.gs + Index.html ที่รวมหน้าเว็บไว้แล้ว; PAGE_HTML เหลือไว้รองรับไฟล์ติดตั้งแบบไฟล์เดียวรุ่นเก่า
   const page = typeof PAGE_HTML === 'string' ? HtmlService.createHtmlOutput(PAGE_HTML)
     : HtmlService.createTemplateFromFile('Index').evaluate();
@@ -292,6 +301,7 @@ function onOpen() {
     .addItem('ตั้งค่าเริ่มต้น / ซ่อมชีต', 'setup')
     .addItem('ตั้งรหัสผ่านผู้ใช้…', 'menuResetPassword')
     .addItem('เปิดเว็บแอป', 'menuOpenWebApp')
+    .addItem('ลิงก์ผลการพิจารณาสำหรับ Dashboard…', 'menuResultsKey')
     .addSeparator()
     .addItem('ลบคำขอ (ทั้งหมด / ทั้งรอบ)…', 'menuDeleteRequests')
     .addToUi();
@@ -465,6 +475,58 @@ function menuOpenWebApp() {
   if (!url) { ui.alert('ยังไม่ได้ Deploy เป็นเว็บแอป — ดูคู่มือติดตั้ง ขั้นตอนที่ 4'); return; }
   ui.showModelessDialog(HtmlService.createHtmlOutput('<p style="font-family:sans-serif">ลิงก์เว็บแอป:<br><a href="' + url +
     '" target="_blank">' + url + '</a></p>').setWidth(460).setHeight(120), 'เปิดเว็บแอป');
+}
+
+/**
+ * ลิงก์ผลการพิจารณาสำหรับ Dashboard (hr-vacancy-dashboard) — อ่านอย่างเดียว ต้องมีรหัส key
+ * ตั้ง/เปลี่ยนรหัสได้จากเมนูในชีตเท่านั้น · เปลี่ยนรหัสแล้วลิงก์เดิมใช้ไม่ได้ทันที
+ */
+function menuResultsKey() {
+  const ui = SpreadsheetApp.getUi();
+  const props = PropertiesService.getScriptProperties();
+  let key = props.getProperty('RESULTS_KEY');
+  if (key) {
+    const a = ui.alert('ลิงก์ผลการพิจารณา', 'มีรหัสอยู่แล้ว\n\nYES = แสดงลิงก์เดิม\nNO = สร้างรหัสใหม่ (ลิงก์เดิมใช้ไม่ได้)', ui.ButtonSet.YES_NO_CANCEL);
+    if (a === ui.Button.CANCEL || a === ui.Button.CLOSE) return;
+    if (a === ui.Button.NO) key = '';
+  }
+  if (!key) {
+    key = Utilities.getUuid().replace(/-/g, '') + Utilities.getUuid().replace(/-/g, '').slice(0, 8);
+    props.setProperty('RESULTS_KEY', key);
+    log_('เมนูในชีต', 'ตั้งรหัสลิงก์ผลการพิจารณา', '', '');
+  }
+  const url = (ScriptApp.getService().getUrl() || '(ยังไม่ได้ Deploy)') + '?api=results&key=' + key;
+  ui.showModelessDialog(HtmlService.createHtmlOutput('<p style="font-family:sans-serif;font-size:13px">ลิงก์ผลการพิจารณา (เฉพาะรอบที่ประชุมแล้ว · ไม่มีชื่อบุคคล)<br>' +
+    'เก็บเป็นความลับ — ใครมีลิงก์นี้อ่านผลได้</p><textarea style="width:100%;height:70px;font-size:12px" readonly onclick="this.select()">' + url + '</textarea>')
+    .setWidth(520).setHeight(170), 'ลิงก์ผลการพิจารณาสำหรับ Dashboard');
+}
+
+/** ผลการพิจารณาของรอบที่ "ประชุมแล้ว" เป็น JSON (ช่องตาม data-2569.json + reqId/round/meet สำหรับจับคู่) */
+function resultsFeed_(key) {
+  let out;
+  try {
+    const want = PropertiesService.getScriptProperties().getProperty('RESULTS_KEY');
+    if (!want || String(key || '') !== want) throw new Error('รหัสไม่ถูกต้อง');
+    const rounds = table_(SH.ROUNDS).items.filter(r => r.status === 'ประชุมแล้ว').map(r => {
+      const name = String(r.name || '');
+      const m = name.match(/ครั้งที่\s*(\d+)/), y = name.match(/\/\s*(25\d\d)/);
+      return { id: String(r.id), name: name, month: r.month || '', meet: m ? Number(m[1]) : '', year: y ? y[1] : '',
+        meetDate: r.meetDate ? thaiDate_(r.meetDate) : '' };
+    });
+    const byId = {};
+    rounds.forEach(r => { byId[r.id] = r; });
+    const rows = table_(SH.REQ).items
+      .filter(r => byId[String(r.round)] && r.status !== 'ถอนเรื่อง')
+      .map(r => {
+        const rd = byId[String(r.round)];
+        return Object.assign({ reqId: String(r.id), round: rd.id, meet: rd.meet, status: r.status }, dashRow_(r, rd), {
+          person: r.person ? 'มีตัวบุคคลแล้ว' : '', agLetter: r.letterno || '' });
+      });
+    out = { ok: true, at: Utilities.formatDate(new Date(), TZ, "yyyy-MM-dd'T'HH:mm:ssXXX"), rounds: rounds, rows: rows };
+  } catch (err) {
+    out = { ok: false, error: String((err && err.message) || err) };
+  }
+  return ContentService.createTextOutput(JSON.stringify(out)).setMimeType(ContentService.MimeType.JSON);
 }
 
 /* ───────────────────────────── API (เรียกจากหน้าเว็บ) ───────────────────────────── */
@@ -1203,13 +1265,19 @@ function apiExportJson(token, roundId) {
   const round = table_(SH.ROUNDS).items.find(r => String(r.id) === String(roundId));
   return table_(SH.REQ).items
     .filter(r => (!roundId || String(r.round) === String(roundId)) && r.status !== 'ถอนเรื่อง')
-    .map(r => ({
-      cat: catName_(r.cat), staff: r.staff, prov: r.prov, org: r.org, unit: r.unit, dept: r.dept, work: r.work, posno: String(r.posno),
-      pos: r.pos, level: r.level, exec: r.exec, newpos: (['เกลี่ยอัตรา ขรก. (มีคนครอง)', 'เกลี่ยอัตรา แพทย์ประจำบ้าน', 'เกลี่ยอัตรา ขรก. (ตำแหน่งว่าง)', 'ย้าย พนักงานกระทรวงสาธารณสุข'].indexOf(catName_(r.cat)) >= 0 && r.newunit) || r.newpos || r.cutpos || r.newunit, typeold: r.typeold, typenew: r.typenew,
-      cond: r.cond, frame: r.frame, actual: r.actual, short: r.short, reason: r.reason,
-      result: r.result || (r.status === 'รอพิจารณา' ? '' : r.status),
-      meetDate: round && round.meetDate ? thaiDate_(round.meetDate) : ''
-    }));
+    .map(r => dashRow_(r, { meetDate: round && round.meetDate ? thaiDate_(round.meetDate) : '' }));
+}
+
+/** คำขอ 1 รายการ → แถวรูปแบบ data-2569.json (ไม่มีชื่อบุคคล) · round.meetDate เป็นข้อความวันที่ไทยแล้ว */
+function dashRow_(r, round) {
+  const cat = catName_(r.cat);
+  return {
+    cat: cat, staff: r.staff, prov: r.prov, org: r.org, unit: r.unit, dept: r.dept, work: r.work, posno: String(r.posno),
+    pos: r.pos, level: r.level, newlevel: r.newlevel, exec: r.exec, newpos: (['เกลี่ยอัตรา ขรก. (มีคนครอง)', 'เกลี่ยอัตรา แพทย์ประจำบ้าน', 'เกลี่ยอัตรา ขรก. (ตำแหน่งว่าง)', 'ย้าย พนักงานกระทรวงสาธารณสุข'].indexOf(cat) >= 0 && r.newunit) || r.newpos || r.cutpos || r.newunit, typeold: r.typeold, typenew: r.typenew,
+    cond: r.cond, frame: r.frame, actual: r.actual, short: r.short, reason: r.reason,
+    result: r.result || (r.status === 'รอพิจารณา' ? '' : r.status),
+    meetDate: (round && round.meetDate) || ''
+  };
 }
 
 /* ── นำเข้า ── */
