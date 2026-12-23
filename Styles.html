@@ -75,6 +75,12 @@ h1,h2,h3{font-family:var(--font-head);margin:0;line-height:1.25}
 /* ── form ── */
 .input,select.input,textarea.input{width:100%;min-height:42px;padding:9px 12px;border:1px solid var(--border);border-radius:10px;background:var(--surface);transition:border-color .15s,box-shadow .15s}
 textarea.input{min-height:84px;resize:vertical}
+/* combo: ช่องพิมพ์เอง + รายการเลือก — หน้าตาเหมือนรายการของ select */
+.combo{position:relative}
+.combo .input{padding-right:34px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%236b8193' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center}
+.combo-list{position:absolute;left:0;right:0;top:100%;z-index:60;margin:0;padding:0;list-style:none;max-height:280px;overflow-y:auto;background:var(--surface);color:var(--ink);border:1px solid var(--border-strong);box-shadow:var(--shadow);font:inherit}
+.combo-list li{padding:4px 12px;cursor:default;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.combo-list li:hover,.combo-list li.on{background:var(--accent);color:var(--on-accent)}
 .input:hover{border-color:var(--border-strong)}
 .input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 22%,transparent)}
 .input.err{border-color:var(--bad);box-shadow:0 0 0 3px color-mix(in srgb,var(--bad) 18%,transparent)}
@@ -364,6 +370,12 @@ table.tbl{width:100%;border-collapse:separate;border-spacing:0;font-size:14px}
 .formhead{border-top:4px solid var(--black);border-radius:var(--radius) var(--radius) 0 0}
 .card-h h3,.sec h4{color:var(--ink)}
 .sec h4 .n{background:var(--black);color:#fff}
+/* แบ่งหัวข้อในฟอร์มด้วยสีพื้นหลัง (ไม่มีเส้นคั่น): กล่องสีอ่อนสลับ ฟ้า / เขียว */
+#reqForm .sec{border-bottom:none;margin:12px 16px;padding:16px 18px 18px;border-radius:12px;background:var(--surface-alt)}
+#reqForm .sec:nth-of-type(odd){background:var(--brand-soft)}
+#reqForm .formfoot{margin-top:4px}
+#reqForm .sec h4{font-size:15px}
+@media (max-width:640px){#reqForm .sec{margin:10px 8px;padding:14px 12px 16px}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 select.opt-ok,option.opt-ok{color:var(--ok)}
 select.opt-bad,option.opt-bad{color:var(--bad)}

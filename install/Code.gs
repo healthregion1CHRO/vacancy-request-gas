@@ -130,10 +130,10 @@ const CATS = [
     title: 'ผลการพิจารณา การขอใช้ตำแหน่งข้าราชการ', grp: 'ข้อมูลตำแหน่ง',
     xw: [6.4, 12.4, 34.9, 12, 19.6, 11.8, 11.6, 18.4, 20, 8.8, 10, 10.9, 15.4],
     fields: ['posno', 'pos', 'level', 'exec', 'cond', 'person', 'frame', 'actual'], required: ['posno', 'pos', 'cond'],
-    labels: { pos: 'ชื่อตำแหน่ง', cond: 'เงื่อนไขในการขอใช้' },
+    labels: { pos: 'ชื่อตำแหน่ง', cond: 'เงื่อนไขในการขอใช้' }, selects: { exec: 'EXECS', cond: 'CONDS' },
     fsecs: [{ title: 'เงื่อนไขในการขอใช้ / ผู้ที่จะมาดำรงตำแหน่ง', fields: ['cond', 'person'] }], noMore: true },
   { key: 'gov', name: 'ขอใช้ตำแหน่ง พรก.', staff: 'พนักงานราชการ', icon: 'briefcase',
-    desc: 'ขอใช้ตำแหน่งพนักงานราชการ', sheet: ' พรก',
+    desc: 'ขอใช้ตำแหน่ง/รับย้าย พนักงานราชการ', sheet: ' พรก',
     title: 'ผลการพิจารณา การขอใช้ตำแหน่งพนักงานราชการ', grp: 'ข้อมูลตำแหน่ง',
     xw: [5.4, 18.6, 23.8, 12.6, 20.4, 12.4, 18, 18, 18, 28.6, 9.1, 10.1, 10.4, 14.8],
     fields: ['posno', 'pos', 'cond', 'person', 'newpos', 'newunit', 'newdept', 'frame', 'actual'], required: ['posno', 'pos', 'newpos', 'newunit', 'newdept'],
@@ -150,8 +150,8 @@ const CATS = [
     over: { newpos: { type: 'text', ph: 'เช่น พยาบาลวิชาชีพ' }, newunit: { type: 'text', ph: 'เช่น รพศ.นครพิงค์' } },
     fsecs: [{ title: 'ตำแหน่ง / ส่วนราชการ ใหม่', fields: ['newpos', 'newunit', 'newdept'] }, { title: 'รายละเอียดเพิ่มเติม', fields: ['reason'], full: true }],
     xgroups: { newpos: 'ตำแหน่ง / ส่วนราชการ ใหม่', newunit: 'ตำแหน่ง / ส่วนราชการ ใหม่', newdept: 'ตำแหน่ง / ส่วนราชการ ใหม่' }, noMore: true },
-  { key: 'phksAsst', name: 'พกส. เข้าสู่สายงานผู้ช่วย', staff: 'พกส.', staffLabel: 'พนักงานกระทรวงสาธารณสุข', icon: 'userplus',
-    desc: 'เปลี่ยนตำแหน่ง พกส. เข้าสู่สายงานผู้ช่วย', sheet: 'พกส(ผู้ช่วย)',
+  { key: 'phksAsst', name: 'พกส. เข้าสู่สายงานผู้ช่วยพยาบาล ผู้ช่วยทันตแพทย์', staff: 'พกส.', staffLabel: 'พนักงานกระทรวงสาธารณสุข', icon: 'userplus',
+    desc: 'เปลี่ยนตำแหน่ง พกส. เข้าสู่สายงานผู้ช่วยพยาบาล ผู้ช่วยทันตแพทย์', sheet: 'พกส(ผู้ช่วย)',
     title: 'ผลการพิจารณา การขออนุมัติจ้างและเปลี่ยนตำแหน่ง พกส. (สายงานผู้ช่วย)', grp: 'ข้อมูลตำแหน่ง',
     xw: [6.9, 10.2, 26.8, 11.4, 21.4, 27, 27, 18, 18, 8.6, 9.6, 9, 17.1, 13.6],
     fields: ['posno', 'pos', 'newpos', 'person', 'newunit', 'newdept', 'frame', 'actual', 'reason'], required: ['pos', 'newpos', 'person', 'newunit', 'newdept'],
@@ -217,7 +217,7 @@ const SEED_USERNAMES = {
 // ==CONFIG-END==
 
 /** รหัสรุ่นของโค้ด (install/build.ps1 ใส่ให้ตอนสร้างไฟล์) — หน้าเว็บบน GitHub Pages ใช้ตรวจว่า Deploy ตรงรุ่นกับหน้าเว็บ */
-const BUILD_ID = '9eef3ba6';
+const BUILD_ID = '7db9d8e6';
 function apiVersion() { return BUILD_ID; }
 
 const SH = { REQ: 'คำขอ', USERS: 'ผู้ใช้', ROUNDS: 'รอบการประชุม', ORGS: 'หน่วยงาน', LOG: 'ประวัติ', POS: 'ตำแหน่ง จ.18', FRAME: 'กรอบอัตรากำลัง' };

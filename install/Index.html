@@ -85,6 +85,12 @@ h1,h2,h3{font-family:var(--font-head);margin:0;line-height:1.25}
 /* ── form ── */
 .input,select.input,textarea.input{width:100%;min-height:42px;padding:9px 12px;border:1px solid var(--border);border-radius:10px;background:var(--surface);transition:border-color .15s,box-shadow .15s}
 textarea.input{min-height:84px;resize:vertical}
+/* combo: ช่องพิมพ์เอง + รายการเลือก — หน้าตาเหมือนรายการของ select */
+.combo{position:relative}
+.combo .input{padding-right:34px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%236b8193' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center}
+.combo-list{position:absolute;left:0;right:0;top:100%;z-index:60;margin:0;padding:0;list-style:none;max-height:280px;overflow-y:auto;background:var(--surface);color:var(--ink);border:1px solid var(--border-strong);box-shadow:var(--shadow);font:inherit}
+.combo-list li{padding:4px 12px;cursor:default;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.combo-list li:hover,.combo-list li.on{background:var(--accent);color:var(--on-accent)}
 .input:hover{border-color:var(--border-strong)}
 .input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 22%,transparent)}
 .input.err{border-color:var(--bad);box-shadow:0 0 0 3px color-mix(in srgb,var(--bad) 18%,transparent)}
@@ -374,6 +380,12 @@ table.tbl{width:100%;border-collapse:separate;border-spacing:0;font-size:14px}
 .formhead{border-top:4px solid var(--black);border-radius:var(--radius) var(--radius) 0 0}
 .card-h h3,.sec h4{color:var(--ink)}
 .sec h4 .n{background:var(--black);color:#fff}
+/* แบ่งหัวข้อในฟอร์มด้วยสีพื้นหลัง (ไม่มีเส้นคั่น): กล่องสีอ่อนสลับ ฟ้า / เขียว */
+#reqForm .sec{border-bottom:none;margin:12px 16px;padding:16px 18px 18px;border-radius:12px;background:var(--surface-alt)}
+#reqForm .sec:nth-of-type(odd){background:var(--brand-soft)}
+#reqForm .formfoot{margin-top:4px}
+#reqForm .sec h4{font-size:15px}
+@media (max-width:640px){#reqForm .sec{margin:10px 8px;padding:14px 12px 16px}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 select.opt-ok,option.opt-ok{color:var(--ok)}
 select.opt-bad,option.opt-bad{color:var(--bad)}
@@ -522,6 +534,9 @@ const roundOptCls = r => { const t = roundSt(r); return t.indexOf('เปิด�
 const roundSelCls = (rs, id, fb) => 'input ' + roundOptCls(rs.find(r => String(r.id) === String(id)) || (fb ? rs[0] : null) || {});
 const ROUND_SEL_JS = "this.className='input '+this.options[this.selectedIndex].className";
 const roundTone = r => ({ 'เปิดรับ': 't-ok', 'ปิดรับ': 't-warn', 'ปิดรับ (เลยกำหนด)': 't-warn', 'ยังไม่เปิดรับ': 't-mute', 'ประชุมแล้ว': 't-mute' })[roundSt(r)] || '';
+/** ลำดับในช่องเลือกรอบ: เปิดรับ → ยังไม่เปิดรับ → ปิดรับ → ประชุมแล้ว (ในกลุ่มเดียวกันคงลำดับ ครั้งที่ เดิม) */
+const ROUND_ORDER = st => st === 'เปิดรับ' ? 0 : st === 'ยังไม่เปิดรับ' ? 1 : st.indexOf('ปิดรับ') === 0 ? 2 : 3;
+const roundsForPick = rs => rs.map((r, i) => ({ r, i, o: ROUND_ORDER(roundSt(r)) })).sort((a, b) => a.o - b.o || a.i - b.i).map(x => x.r);
 const openRound = () => S.boot.rounds.find(isOpenR);
 const openRounds = () => S.boot.rounds.filter(isOpenR);
 /** รอบตั้งต้นของคำขอใหม่: รอบที่เลือกอยู่ด้านบนถ้าเปิดรับ ไม่งั้นรอบแรกที่เปิดรับ */
@@ -638,7 +653,7 @@ function toggleTheme() { store.set('vr_theme', isDark() ? 'light' : 'dark', loca
 
 /* ───────────── login ───────────── */
 /** รหัสรุ่นของหน้าเว็บ (สคริปต์ build ใส่ให้) — บน GitHub Pages เทียบกับ apiVersion ของเว็บแอป เพื่อเตือนเมื่อ Deploy ยังเป็นรุ่นเก่า */
-const PAGE_BUILD = '9eef3ba6';
+const PAGE_BUILD = '7db9d8e6';
 function checkServerBuild() {
   if (!window.REMOTE_URL || /^_/.test(PAGE_BUILD)) return;
   fetch(window.REMOTE_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn: 'apiVersion', args: [] }) })
@@ -790,7 +805,7 @@ function renderNav() {
 }
 
 function renderRoundPick() {
-  const opts = S.boot.rounds.map(r => `<option class="${roundOptCls(r)}" value="${esc(r.id)}" ${String(S.round) === String(r.id) ? 'selected' : ''}>${esc(r.name)}${r.month ? ' · ' + esc(r.month) : ''}${roundOptCls(r) ? ' · ' + esc(roundSt(r)) : ''}</option>`).join('');
+  const opts = roundsForPick(S.boot.rounds).map(r => `<option class="${roundOptCls(r)}" value="${esc(r.id)}" ${String(S.round) === String(r.id) ? 'selected' : ''}>${esc(r.name)}${r.month ? ' · ' + esc(r.month) : ''}${roundOptCls(r) ? ' · ' + esc(roundSt(r)) : ''}</option>`).join('');
   $('#roundPick').innerHTML = `${icon('calendar', 'muted')}<select class="${roundSelCls(S.boot.rounds, S.round)}" data-change="round" onchange="${ROUND_SEL_JS}" aria-label="เลือกรอบการประชุม"><option value="">ทุกรอบการประชุม</option>${opts}</select>`;
 }
 
@@ -942,7 +957,8 @@ function fieldHtml(cat, k, val, required, cls) {
     const list = S.boot.lists[F.list];
     ctl = `<select class="input" id="${id}" name="${k}"><option value="">— เลือก —</option>${list.map(o => `<option ${o === v ? 'selected' : ''}>${esc(o)}</option>`).join('')}${v && list.indexOf(v) < 0 ? `<option selected>${esc(v)}</option>` : ''}</select>`;
   } else if (F.type === 'combo') {
-    ctl = `<input class="input" id="${id}" name="${k}" list="dl_${k}" value="${esc(v)}" placeholder="เลือกจากรายการ หรือพิมพ์เอง"><datalist id="dl_${k}">${S.boot.lists[F.list].map(o => `<option value="${esc(o)}">`).join('')}</datalist>`;
+    // รายการเลือกแบบกำหนดเอง (แทน datalist ซึ่งเบราว์เซอร์วาดด้วยฟอนต์ระบบ) → ใช้ฟอนต์เดียวกับ select
+    ctl = `<div class="combo"><input class="input" id="${id}" name="${k}" value="${esc(v)}" placeholder="เลือกจากรายการ หรือพิมพ์เอง" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="cl_${k}" data-combo><ul class="combo-list" id="cl_${k}" role="listbox" hidden>${S.boot.lists[F.list].map(o => `<li role="option" data-v="${esc(o)}">${esc(o)}</li>`).join('')}</ul></div>`;
   } else if (F.type === 'textarea') {
     ctl = `<textarea class="input" id="${id}" name="${k}" rows="3" placeholder="${esc(F.ph || '')}">${esc(v)}</textarea>`;
   } else if (F.type === 'number') {
@@ -975,7 +991,7 @@ function formHtml() {
   const more = cat.noMore ? [] : (cat.fields.indexOf('reason') >= 0 ? ['reason'] : []).concat(cat.noNote ? [] : B.tailFields); // noMore: ไม่มีหัวข้อ "รายละเอียดเพิ่มเติม" · noNote: ไม่มีช่องหมายเหตุ (หมายเหตุเดิมยังอยู่ใน f.data)
   const sh = shortOf(d);
   const curRound = d.round || (defRound() || {}).id;
-  const roundOpts = isAdmin() ? B.rounds.slice() : openRounds().slice();
+  const roundOpts = isAdmin() ? roundsForPick(B.rounds) : openRounds().slice();
   let n = 0;
   return `<form class="card" id="reqForm" novalidate style="--c:${catColor(cat.key)}" onsubmit="return false">
     <div class="formhead"><div class="ic">${icon(cat.icon)}</div>
@@ -2186,6 +2202,47 @@ document.addEventListener('input', e => {
   if (t.id === 'q') { S.filters.q = t.value; debounce(refreshList, 150)(); }
   if (t.closest('#reqForm')) formInput(t);
 });
+/* ── combo: ช่องพิมพ์เอง + รายการเลือก (แทน datalist) ── */
+const combo = {
+  list: inp => inp.parentNode.querySelector('.combo-list'),
+  open(inp, filter) {
+    const ul = combo.list(inp), q = filter ? inp.value.trim().toLowerCase() : '';
+    let n = 0;
+    ul.querySelectorAll('li').forEach(li => { const show = !q || li.dataset.v.toLowerCase().indexOf(q) >= 0; li.hidden = !show; li.classList.remove('on'); if (show) n++; });
+    ul.hidden = !n; inp.setAttribute('aria-expanded', n ? 'true' : 'false');
+  },
+  close(inp) { const ul = combo.list(inp); if (ul) ul.hidden = true; inp.setAttribute('aria-expanded', 'false'); },
+  pick(inp, v) {
+    inp.value = v; combo.close(inp);
+    inp.dispatchEvent(new Event('input', { bubbles: true })); inp.dispatchEvent(new Event('change', { bubbles: true }));
+  },
+  move(inp, d) {
+    const items = [...combo.list(inp).querySelectorAll('li:not([hidden])')];
+    if (!items.length) return;
+    let i = items.findIndex(li => li.classList.contains('on'));
+    if (i >= 0) items[i].classList.remove('on');
+    i = i < 0 ? (d > 0 ? 0 : items.length - 1) : (i + d + items.length) % items.length;
+    items[i].classList.add('on'); items[i].scrollIntoView({ block: 'nearest' });
+  }
+};
+document.addEventListener('mousedown', e => {
+  const li = e.target.closest('.combo-list li');
+  if (li) { e.preventDefault(); combo.pick(li.parentNode.parentNode.querySelector('[data-combo]'), li.dataset.v); return; }
+  const inp = e.target.closest('[data-combo]');
+  document.querySelectorAll('[data-combo][aria-expanded="true"]').forEach(x => { if (x !== inp) combo.close(x); });
+  if (inp) { if (inp.getAttribute('aria-expanded') === 'true') combo.close(inp); else combo.open(inp, false); }
+});
+document.addEventListener('focusout', e => { if (e.target.matches('[data-combo]')) combo.close(e.target); });
+document.addEventListener('input', e => { if (e.target.matches('[data-combo]') && e.isTrusted) combo.open(e.target, true); });
+document.addEventListener('keydown', e => {
+  const inp = e.target;
+  if (!inp.matches || !inp.matches('[data-combo]')) return;
+  const isOpen = inp.getAttribute('aria-expanded') === 'true';
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); if (!isOpen) combo.open(inp, false); combo.move(inp, e.key === 'ArrowDown' ? 1 : -1); }
+  else if (e.key === 'Enter' && isOpen) { const on = combo.list(inp).querySelector('li.on'); if (on) { e.preventDefault(); combo.pick(inp, on.dataset.v); } }
+  else if (e.key === 'Escape' && isOpen) { e.stopPropagation(); combo.close(inp); }
+}, true);
+
 window.addEventListener('scroll', () => { const t = $('#top'); if (t) t.classList.toggle('scrolled', window.scrollY > 4); }, { passive: true });
 try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme); } catch (e) { /* เบราว์เซอร์เก่า */ }
 
