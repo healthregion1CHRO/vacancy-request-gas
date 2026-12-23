@@ -57,6 +57,7 @@ const FIELDS = {
   posno:   { label: 'ตำแหน่งเลขที่', type: 'text', ph: 'เช่น 183868', mono: true },
   pos:     { label: 'ชื่อสายงาน / ตำแหน่ง', type: 'text', ph: 'เช่น พยาบาลวิชาชีพ' },
   level:   { label: 'ระดับ', type: 'select', list: 'LEVELS' },
+  levelnew: { label: 'ระดับที่ขอปรับลด (ชั่วคราว)', type: 'select', list: 'LEVELS' },
   exec:    { label: 'ชื่อตำแหน่งทางการบริหาร', type: 'combo', list: 'EXECS' },
   newpos:  { label: 'ตำแหน่งใหม่ / ตัดโอนตำแหน่ง', type: 'textarea' },
   newunit: { label: 'ส่วนราชการใหม่', type: 'textarea', ph: 'หน่วยงานปลายทางที่จะตัดโอนไป' },
@@ -84,7 +85,7 @@ const FORM_FONT = 'TH Sarabun New';
 const HEAD_FIELDS = ['org', 'unit', 'dept', 'work', 'letterno'];
 const TAIL_FIELDS = ['note'];
 
-/** 11 ประเภทคำขอ ตามชีตในบัญชีการขอใช้ตำแหน่งว่างประจำเดือน */
+/** 12 ประเภทคำขอ ตามชีตในบัญชีการขอใช้ตำแหน่งว่างประจำเดือน */
 const CATS = [
   { key: 'improve', name: 'ปรับปรุงตำแหน่ง ขรก.', staff: 'ข้าราชการ', icon: 'wrench',
     desc: 'ปรับปรุงตำแหน่งว่างไปเป็นสายงานอื่น', sheet: 'ปรับปรุง (ขรก)',
@@ -95,6 +96,12 @@ const CATS = [
     fsecs: [{ title: 'เงื่อนไข / ผู้ที่จะมาดำรงตำแหน่ง', fields: ['cond', 'person'] }, { title: 'ขอปรับปรุงตำแหน่งเป็น', fields: ['newpos', 'newunit', 'newdept'] }, { title: 'ตำแหน่งที่จะนำมายุบรวม (ถ้ามี)', fields: ['mergeno', 'mergepos'] }],
     over: { newpos: { type: 'text', ph: 'เช่น นักวิชาการสาธารณสุข' }, newunit: { type: 'text', ph: 'เช่น รพ.สต.บ้านหัวฝาย สสอ.แม่แตง' } },
     xgroups: { newpos: 'ขอปรับปรุงตำแหน่งเป็น', newunit: 'ขอปรับปรุงตำแหน่งเป็น', newdept: 'ขอปรับปรุงตำแหน่งเป็น', mergeno: 'ตำแหน่งที่จะนำมายุบรวม', mergepos: 'ตำแหน่งที่จะนำมายุบรวม' }, noMore: true },
+  { key: 'downgrade', name: 'ปรับลดระดับชั่วคราว', staff: 'ข้าราชการ', icon: 'clock',
+    desc: 'ปรับลดระดับตำแหน่งข้าราชการเป็นการชั่วคราว', sheet: 'ปรับลดระดับชั่วคราว',
+    title: 'ผลการพิจารณา การปรับลดระดับตำแหน่งข้าราชการชั่วคราว', grp: 'ข้อมูลตำแหน่ง',
+    xw: [6.4, 12.4, 34.9, 12, 19.6, 11.8, 14, 20, 8.8, 10, 10.9, 22, 15.4],
+    fields: ['posno', 'pos', 'level', 'levelnew', 'person', 'frame', 'actual', 'reason'], required: ['posno', 'pos', 'level', 'levelnew', 'reason'],
+    labels: { pos: 'ชื่อตำแหน่ง', person: 'ผู้ดำรงตำแหน่ง' } , noMore: true },
   { key: 'transfer', name: 'เกลี่ยอัตรา ขรก. (มีคนครอง)', staff: 'ข้าราชการ', icon: 'swap',
     desc: 'ตัดโอนตำแหน่งและอัตราเงินเดือน ตำแหน่งที่มีคนครอง', sheet: 'เกลี่ยอัตราตัดโอน (ขรก)',
     title: 'ผลการพิจารณา การเกลี่ยอัตราตำแหน่งข้าราชการ (ตัดโอนตำแหน่งและอัตราเงินเดือน)', grp: 'ตำแหน่ง / ส่วนราชการ เดิม',
